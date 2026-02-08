@@ -1,39 +1,12 @@
 import type {
-  RouteStop,
-  RouteData,
-  OSRMRouteGeometry,
   OSRMLeg,
+  OSRMRouteGeometry,
+  RouteData,
+  RouteStop,
   RouteStopType,
+  Stop,
 } from "@/types/api.routes.types";
-
-/**
- * OSRM APIレスポンスの型定義
- */
-interface OSRMResponse {
-  code: string;
-  routes: Array<{
-    geometry: {
-      type: "LineString";
-      coordinates: [number, number][];
-    };
-    legs: Array<{
-      distance: number;
-      duration: number;
-      steps: Array<{
-        distance: number;
-        duration: number;
-        geometry: {
-          type: "LineString";
-          coordinates: [number, number][];
-        };
-        name: string;
-        mode: string;
-      }>;
-    }>;
-    distance: number;
-    duration: number;
-  }>;
-}
+import type { OSRMResponse } from "@/types/lib.osrm.types";
 
 /**
  * OSRM APIを使用してルート情報を生成する
@@ -50,14 +23,7 @@ interface OSRMResponse {
  * 5. RouteData形式に整形して返却
  */
 export async function generateRouteWithOSRM(
-  stops: Array<{
-    stop_id: string;
-    stop_name: string;
-    latitude: number;
-    longitude: number;
-    type: RouteStopType;
-    reservation_id: string | null;
-  }>,
+  stops: Stop[],
   startTime: Date,
 ): Promise<RouteData> {
   try {
@@ -120,8 +86,14 @@ export async function generateRouteWithOSRM(
     });
 
     // 5. 総距離と所要時間を計算
-    const totalDistanceMeters = legs.reduce((sum, leg) => sum + leg.distance, 0);
-    const totalDurationSeconds = legs.reduce((sum, leg) => sum + leg.duration, 0);
+    const totalDistanceMeters = legs.reduce(
+      (sum, leg) => sum + leg.distance,
+      0,
+    );
+    const totalDurationSeconds = legs.reduce(
+      (sum, leg) => sum + leg.duration,
+      0,
+    );
 
     return {
       stops: routeStops,
@@ -131,7 +103,8 @@ export async function generateRouteWithOSRM(
       osrm_legs: legs,
     };
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
     console.error("Error in generateRouteWithOSRM:", errorMessage);
     throw new Error(`Failed to generate route with OSRM: ${errorMessage}`);
   }
@@ -264,10 +237,7 @@ export async function getOrGenerateRouteData(
     return await generateRouteWithOSRM(stops, startTime);
   } catch (error) {
     if (useFallback) {
-      console.warn(
-        "OSRM API failed, falling back to dummy route data:",
-        error,
-      );
+      console.warn("OSRM API failed, falling back to dummy route data:", error);
       return generateDummyRouteData(stops, startTime);
     }
     throw error;

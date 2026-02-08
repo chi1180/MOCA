@@ -1,21 +1,7 @@
-// =============================================
-// 運行データ型定義（OSRM対応版）
-// =============================================
+export type StopAbility = "get_on" | "get_off" | "get_on_off";
+export type StopType = "departure" | "traveling";
 
-/**
- * 停留所の能力
- */
-type StopAbility = "get_on" | "get_off" | "get_on_off";
-
-/**
- * 停留所のタイプ
- */
-type StopType = "departure" | "traveling";
-
-/**
- * 停留所データ
- */
-interface Stop {
+export interface Stop {
   id: string;
   name: string;
   address: string;
