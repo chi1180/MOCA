@@ -1,23 +1,24 @@
 import { z } from "zod";
 import type { Tables, TablesInsert, TablesUpdate } from "./supabase.types";
+import type { Point } from "./api.points.types";
 
 // =============================================
 // Re-export table types from Supabase types
 // =============================================
 
-export type Stop = Tables<"stops">;
+export type { Point };
 export type Vehicle = Tables<"vehicles">;
 export type Reservation = Tables<"reservations">;
 export type Route = Tables<"routes">;
 export type DemandPrediction = Tables<"demand_predictions">;
 
-export type StopInsert = TablesInsert<"stops">;
+export type PointInsert = TablesInsert<"points">;
 export type VehicleInsert = TablesInsert<"vehicles">;
 export type ReservationInsert = TablesInsert<"reservations">;
 export type RouteInsert = TablesInsert<"routes">;
 export type DemandPredictionInsert = TablesInsert<"demand_predictions">;
 
-export type StopUpdate = TablesUpdate<"stops">;
+export type PointUpdate = TablesUpdate<"points">;
 export type VehicleUpdate = TablesUpdate<"vehicles">;
 export type ReservationUpdate = TablesUpdate<"reservations">;
 export type RouteUpdate = TablesUpdate<"routes">;
@@ -36,8 +37,9 @@ export type ReservationStatus =
   | "completed"
   | "cancelled";
 export type RouteStatus = "planned" | "in_progress" | "completed" | "cancelled";
-export type StopAbility = "get_on" | "get_off" | "get_on_off";
-export type StopType = "departure" | "arrival" | "traveling";
+// PointAbility and PointType are defined in api.points.types.ts
+export type PointAbility = "get_on" | "get_off" | "get_on_off";
+export type PointType = "departure" | "arrival" | "traveling";
 
 // =============================================
 // JSONB Types for Route and Prediction data
@@ -45,8 +47,8 @@ export type StopType = "departure" | "arrival" | "traveling";
 
 export interface RouteStop {
   order: number;
-  stop_id: string;
-  stop_name: string;
+  point_id: string;
+  point_name: string;
   latitude: number;
   longitude: number;
   type: "pickup" | "dropoff";
@@ -62,8 +64,8 @@ export interface RouteData {
 }
 
 export interface HotSpot {
-  stop_id: string;
-  stop_name: string;
+  point_id: string;
+  point_name: string;
   pickup_demand: number;
   dropoff_demand: number;
 }
@@ -105,8 +107,8 @@ export type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse;
 // Zod Schemas for Validation
 // =============================================
 
-// Stop schemas
-export const stopCreateSchema = z.object({
+// Point schemas
+export const pointCreateSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
@@ -122,7 +124,7 @@ export const stopCreateSchema = z.object({
   tags: z.array(z.string()).optional().default([]),
 });
 
-export const stopUpdateSchema = stopCreateSchema.partial();
+export const pointUpdateSchema = pointCreateSchema.partial();
 
 // Vehicle schemas
 export const vehicleCreateSchema = z.object({
@@ -152,8 +154,8 @@ export const reservationUpdateSchema = reservationCreateSchema.partial();
 // Route stop schema (for JSONB)
 export const routeStopSchema = z.object({
   order: z.number().int().positive(),
-  stop_id: z.string().uuid(),
-  stop_name: z.string(),
+  point_id: z.string().uuid(),
+  point_name: z.string(),
   latitude: z.number(),
   longitude: z.number(),
   type: z.enum(["pickup", "dropoff"]),
@@ -183,8 +185,8 @@ export const routeUpdateSchema = routeCreateSchema.partial();
 
 // Demand prediction schemas
 export const hotSpotSchema = z.object({
-  stop_id: z.string().uuid(),
-  stop_name: z.string(),
+  point_id: z.string().uuid(),
+  point_name: z.string(),
   pickup_demand: z.number().nonnegative(),
   dropoff_demand: z.number().nonnegative(),
 });
@@ -215,8 +217,8 @@ export const demandPredictionUpdateSchema =
 // Inferred Types from Zod Schemas
 // =============================================
 
-export type StopCreateInput = z.infer<typeof stopCreateSchema>;
-export type StopUpdateInput = z.infer<typeof stopUpdateSchema>;
+export type PointCreateInput = z.infer<typeof pointCreateSchema>;
+export type PointUpdateInput = z.infer<typeof pointUpdateSchema>;
 export type VehicleCreateInput = z.infer<typeof vehicleCreateSchema>;
 export type VehicleUpdateInput = z.infer<typeof vehicleUpdateSchema>;
 export type ReservationCreateInput = z.infer<typeof reservationCreateSchema>;
@@ -234,9 +236,9 @@ export type DemandPredictionUpdateInput = z.infer<
 // Specific API Response Types
 // =============================================
 
-// Stops
-export type StopResponse = ApiResponse<Stop>;
-export type StopsListResponse = ApiResponse<Stop[]>;
+// Points
+export type PointResponse = ApiResponse<Point>;
+export type PointsListResponse = ApiResponse<Point[]>;
 
 // Vehicles
 export type VehicleResponse = ApiResponse<Vehicle>;
@@ -246,14 +248,14 @@ export type VehiclesListResponse = ApiResponse<Vehicle[]>;
 export type ReservationResponse = ApiResponse<Reservation>;
 export type ReservationsListResponse = ApiResponse<Reservation[]>;
 
-// Reservation with related stop info
-export interface ReservationWithStops extends Reservation {
-  pickup_stop?: Stop | null;
-  dropoff_stop?: Stop | null;
+// Reservation with related point info
+export interface ReservationWithPoints extends Reservation {
+  pickup_point?: Point | null;
+  dropoff_point?: Point | null;
 }
-export type ReservationWithStopsResponse = ApiResponse<ReservationWithStops>;
-export type ReservationsWithStopsListResponse = ApiResponse<
-  ReservationWithStops[]
+export type ReservationWithPointsResponse = ApiResponse<ReservationWithPoints>;
+export type ReservationsWithPointsListResponse = ApiResponse<
+  ReservationWithPoints[]
 >;
 
 // Routes

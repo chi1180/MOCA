@@ -17,18 +17,18 @@ export async function GET(request: NextRequest) {
   try {
     const params = parseQueryParams(request);
     const status = params.get("status");
-    const pickupStopId = params.get("pickup_stop_id");
-    const dropoffStopId = params.get("dropoff_stop_id");
+    const pickupPointId = params.get("pickup_point_id");
+    const dropoffPointId = params.get("dropoff_point_id");
     const date = params.get("date"); // Filter by date (YYYY-MM-DD)
 
-    // Join with stops to get pickup and dropoff stop info
+    // Join with points to get pickup and dropoff point info
     let query = supabase
       .from("reservations")
       .select(
         `
         *,
-        pickup_stop:stops!reservations_pickup_stop_id_fkey(*),
-        dropoff_stop:stops!reservations_dropoff_stop_id_fkey(*)
+        pickup_point:points!reservations_pickup_stop_id_fkey(*),
+        dropoff_point:points!reservations_dropoff_stop_id_fkey(*)
       `,
       )
       .order("requested_pickup_time", { ascending: true });
@@ -38,14 +38,14 @@ export async function GET(request: NextRequest) {
       query = query.eq("status", status as ReservationStatus);
     }
 
-    // Filter by pickup stop if provided
-    if (pickupStopId) {
-      query = query.eq("pickup_stop_id", pickupStopId);
+    // Filter by pickup point if provided
+    if (pickupPointId) {
+      query = query.eq("pickup_stop_id", pickupPointId);
     }
 
-    // Filter by dropoff stop if provided
-    if (dropoffStopId) {
-      query = query.eq("dropoff_stop_id", dropoffStopId);
+    // Filter by dropoff point if provided
+    if (dropoffPointId) {
+      query = query.eq("dropoff_stop_id", dropoffPointId);
     }
 
     // Filter by date if provided
@@ -90,8 +90,8 @@ export async function POST(request: NextRequest) {
       .select(
         `
         *,
-        pickup_stop:stops!reservations_pickup_stop_id_fkey(*),
-        dropoff_stop:stops!reservations_dropoff_stop_id_fkey(*)
+        pickup_point:points!reservations_pickup_stop_id_fkey(*),
+        dropoff_point:points!reservations_dropoff_stop_id_fkey(*)
       `,
       )
       .single();

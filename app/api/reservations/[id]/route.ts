@@ -14,7 +14,7 @@ interface RouteParams {
 }
 
 // GET /api/reservations/[id] - Get a single reservation by ID
-export async function GET(request: NextRequest, { params }: RouteParams) {
+export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
 
@@ -27,9 +27,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       .select(
         `
         *,
-        pickup_stop:stops!reservations_pickup_stop_id_fkey(*),
-        dropoff_stop:stops!reservations_dropoff_stop_id_fkey(*)
-      `
+        pickup_point:points!reservations_pickup_stop_id_fkey(*),
+        dropoff_point:points!reservations_dropoff_stop_id_fkey(*)
+      `,
       )
       .eq("id", id)
       .single();
@@ -75,9 +75,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       .select(
         `
         *,
-        pickup_stop:stops!reservations_pickup_stop_id_fkey(*),
-        dropoff_stop:stops!reservations_dropoff_stop_id_fkey(*)
-      `
+        pickup_point:points!reservations_pickup_stop_id_fkey(*),
+        dropoff_point:points!reservations_dropoff_stop_id_fkey(*)
+      `,
       )
       .single();
 
@@ -96,7 +96,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 }
 
 // DELETE /api/reservations/[id] - Delete a reservation
-export async function DELETE(request: NextRequest, { params }: RouteParams) {
+export async function DELETE(_request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
 

@@ -94,7 +94,7 @@ export default function RouteCard({
             <div className="flex items-center gap-1 text-gray-600">
               <LucideMapPin size={14} className="shrink-0" />
               <span className="truncate">
-                {firstStop?.stop_name} → {lastStop?.stop_name}
+                {firstStop?.point_name} → {lastStop?.point_name}
               </span>
             </div>
 
