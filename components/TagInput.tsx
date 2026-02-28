@@ -59,7 +59,7 @@ export default function TagInput({
       <div className="w-full min-h-10 px-3 py-2 border border-gray-300 rounded-md bg-white flex flex-wrap gap-2 items-start content-start">
         {value.map((tag, index) => (
           <div
-            key={`${tag}-${index}`}
+            key={tag}
             className="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded text-sm"
           >
             <span>{tag}</span>
@@ -84,7 +84,7 @@ export default function TagInput({
           onBlur={handleInputBlur}
           placeholder={value.length === 0 ? placeholder : ""}
           disabled={disabled || value.length >= maxTags}
-          className="flex-1 min-w-[100px] outline-none bg-transparent text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 min-w-25 outline-none bg-transparent text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         />
       </div>
 

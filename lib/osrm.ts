@@ -1,35 +1,35 @@
 import type {
   OSRMLeg,
   OSRMRouteGeometry,
+  Point,
   RouteData,
   RouteStop,
   RouteStopType,
-  Stop,
 } from "@/types/api.routes.types";
 import type { OSRMResponse } from "@/types/lib.osrm.types";
 
 /**
  * OSRM APIを使用してルート情報を生成する
  *
- * @param stops - 停車予定の停留所リスト（順序付き）
+ * @param points - 停車予定の停留所リスト（順序付き）
  * @param startTime - ルートの開始時刻
  * @returns OSRMから取得したルート情報を含むRouteData
  *
  * 処理フロー:
- * 1. stops配列から座標リストを抽出
+ * 1. points配列から座標リストを抽出
  * 2. OSRM APIに座標を送信してルート計算
  * 3. レスポンスから geometry と legs を抽出
  * 4. 各区間の距離・時間から到着・出発時刻を計算
  * 5. RouteData形式に整形して返却
  */
 export async function generateRouteWithOSRM(
-  stops: Stop[],
+  points: Point[],
   startTime: Date,
 ): Promise<RouteData> {
   try {
     // 1. 座標リストを作成 (OSRM APIは longitude,latitude の順序)
-    const coordinates = stops
-      .map((stop) => `${stop.longitude},${stop.latitude}`)
+    const coordinates = points
+      .map((point) => `${point.longitude},${point.latitude}`)
       .join(";");
 
     // 2. OSRM API呼び出し
@@ -59,7 +59,7 @@ export async function generateRouteWithOSRM(
 
     // 4. 各停留所の到着・出発時刻を計算
     let currentTime = new Date(startTime);
-    const routeStops: RouteStop[] = stops.map((stop, index) => {
+    const routeStops: RouteStop[] = points.map((point, index) => {
       const arrivalTime = new Date(currentTime);
 
       // 停車時間（乗降に2分）
@@ -72,14 +72,18 @@ export async function generateRouteWithOSRM(
         );
       }
 
+      // PointType("departure"|"arrival"|"traveling") を RouteStopType("pickup"|"dropoff") にマッピング
+      const routeStopType: RouteStopType =
+        point.type === "departure" ? "pickup" : "dropoff";
+
       return {
         order: index + 1,
-        stop_id: stop.stop_id,
-        stop_name: stop.stop_name,
-        latitude: stop.latitude,
-        longitude: stop.longitude,
-        type: stop.type,
-        reservation_id: stop.reservation_id,
+        point_id: point.id,
+        point_name: point.name,
+        latitude: point.latitude,
+        longitude: point.longitude,
+        type: routeStopType,
+        reservation_id: null,
         scheduled_arrival: arrivalTime.toISOString(),
         scheduled_departure: departureTime.toISOString(),
       };
@@ -114,19 +118,12 @@ export async function generateRouteWithOSRM(
  * ダミーのルートデータを生成する（OSRMが利用不可の場合）
  * 既存の停留所から簡易的に計算したデータを返す
  *
- * @param stops - 停車予定の停留所リスト
+ * @param points - 停車予定の停留所リスト
  * @param startTime - ルートの開始時刻
  * @returns 簡易計算されたRouteData
  */
 export function generateDummyRouteData(
-  stops: Array<{
-    stop_id: string;
-    stop_name: string;
-    latitude: number;
-    longitude: number;
-    type: RouteStopType;
-    reservation_id: string | null;
-  }>,
+  points: Point[],
   startTime: Date,
 ): RouteData {
   // 座標から簡易的に距離を計算（ハバーサイン公式の近似）
@@ -150,9 +147,9 @@ export function generateDummyRouteData(
   };
 
   // ダミーの幾何学情報を生成
-  const coordinates: [number, number][] = stops.map((stop) => [
-    stop.longitude,
-    stop.latitude,
+  const coordinates: [number, number][] = points.map((point) => [
+    point.longitude,
+    point.latitude,
   ]);
 
   // 停留所間の距離を計算
@@ -160,21 +157,21 @@ export function generateDummyRouteData(
   const routeStops: RouteStop[] = [];
   let currentTime = new Date(startTime);
 
-  for (let i = 0; i < stops.length; i++) {
-    const stop = stops[i];
+  for (let i = 0; i < points.length; i++) {
+    const point = points[i];
     const arrivalTime = new Date(currentTime);
 
     // 停車時間（乗降に2分）
     const departureTime = new Date(currentTime.getTime() + 2 * 60 * 1000);
 
     // 次の停留所への距離と時間を計算
-    if (i < stops.length - 1) {
-      const nextStop = stops[i + 1];
+    if (i < points.length - 1) {
+      const nextPoint = points[i + 1];
       const distanceKm = calculateDistance(
-        stop.latitude,
-        stop.longitude,
-        nextStop.latitude,
-        nextStop.longitude,
+        point.latitude,
+        point.longitude,
+        nextPoint.latitude,
+        nextPoint.longitude,
       );
       totalDistance += distanceKm;
 
@@ -185,14 +182,18 @@ export function generateDummyRouteData(
       );
     }
 
+    // PointType("departure"|"arrival"|"traveling") を RouteStopType("pickup"|"dropoff") にマッピング
+    const routeStopType: RouteStopType =
+      point.type === "departure" ? "pickup" : "dropoff";
+
     routeStops.push({
       order: i + 1,
-      stop_id: stop.stop_id,
-      stop_name: stop.stop_name,
-      latitude: stop.latitude,
-      longitude: stop.longitude,
-      type: stop.type,
-      reservation_id: stop.reservation_id,
+      point_id: point.id,
+      point_name: point.name,
+      latitude: point.latitude,
+      longitude: point.longitude,
+      type: routeStopType,
+      reservation_id: null,
       scheduled_arrival: arrivalTime.toISOString(),
       scheduled_departure: departureTime.toISOString(),
     });
@@ -216,29 +217,22 @@ export function generateDummyRouteData(
  * ルートデータを取得または生成する
  * OSRMが利用可能な場合はOSRM APIを使用し、失敗した場合はダミーデータを生成
  *
- * @param stops - 停車予定の停留所リスト
+ * @param points - 停車予定の停留所リスト
  * @param startTime - ルートの開始時刻
  * @param useFallback - フォールバック使用を強制するかどうか
  * @returns RouteData
  */
 export async function getOrGenerateRouteData(
-  stops: Array<{
-    stop_id: string;
-    stop_name: string;
-    latitude: number;
-    longitude: number;
-    type: RouteStopType;
-    reservation_id: string | null;
-  }>,
+  points: Point[],
   startTime: Date,
   useFallback: boolean = true,
 ): Promise<RouteData> {
   try {
-    return await generateRouteWithOSRM(stops, startTime);
+    return await generateRouteWithOSRM(points, startTime);
   } catch (error) {
     if (useFallback) {
       console.warn("OSRM API failed, falling back to dummy route data:", error);
-      return generateDummyRouteData(stops, startTime);
+      return generateDummyRouteData(points, startTime);
     }
     throw error;
   }

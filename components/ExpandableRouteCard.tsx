@@ -55,8 +55,8 @@ export default function ExpandableRouteCard({
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
   const mapRef = useRef<FukutomiMapRef>(null);
 
-  const firstStop = route.route_data.stops[0];
-  const lastStop = route.route_data.stops[route.route_data.stops.length - 1];
+  const firstPoint = route.route_data.stops[0];
+  const lastPoint = route.route_data.stops[route.route_data.stops.length - 1];
 
   const FukutomiMap = useMemo(
     () =>
@@ -71,18 +71,18 @@ export default function ExpandableRouteCard({
     [],
   );
 
-  const handleStopClick = (
-    stopId: string,
+  const handlePointClick = (
+    pointId: string,
     latitude: number,
     longitude: number,
   ) => {
-    setSelectedStopId(stopId);
-    // Fly to the selected stop with zoom level 17
+    setSelectedStopId(pointId);
+    // Fly to the selected point with zoom level 17
     if (mapRef.current) {
       mapRef.current.flyToPoint(latitude, longitude, 17);
-      // Open popup for the stop after a short delay to ensure map has moved
+      // Open popup for the point after a short delay to ensure map has moved
       setTimeout(() => {
-        mapRef.current?.openPopupForStop(stopId);
+        mapRef.current?.openPopupForStop(pointId);
       }, 600);
     }
   };
@@ -137,7 +137,7 @@ export default function ExpandableRouteCard({
               <div className="flex items-center gap-1 text-gray-600">
                 <LucideMapPin size={14} className="shrink-0" />
                 <span className="truncate">
-                  {firstStop?.stop_name} → {lastStop?.stop_name}
+                  {firstPoint?.point_name} → {lastPoint?.point_name}
                 </span>
               </div>
 
@@ -172,12 +172,12 @@ export default function ExpandableRouteCard({
       <div
         className={`
           border-t border-gray-200 overflow-hidden transition-all duration-500 ease-out
-          ${isExpanded ? "max-h-[1000px] opacity-100" : "max-h-0 opacity-0"}
+          ${isExpanded ? "max-h-250 opacity-100" : "max-h-0 opacity-0"}
         `}
       >
         <div className="w-full flex lg:flex-row bg-white">
           {/* Left side - Details panel */}
-          <div className="w-full lg:w-2/5 p-4 overflow-y-auto max-h-[500px] lg:max-h-[800px] border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col justify-between">
+          <div className="w-full lg:w-2/5 p-4 overflow-y-auto max-h-125 lg:max-h-200 border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col justify-between">
             <div className="w-full space-y-4">
               {/* Route Date */}
               <div className="space-y-2">
@@ -211,23 +211,23 @@ export default function ExpandableRouteCard({
                   停車地点 ({route.route_data.stops.length}箇所)
                 </h4>
                 <div className="space-y-2 max-h-64 overflow-y-auto p-2 pl-1">
-                  {route.route_data.stops.map((stop, index) => (
+                  {route.route_data.stops.map((point, index) => (
                     <button
                       type="button"
-                      key={stop.stop_id}
+                      key={point.point_id}
                       onClick={() =>
-                        handleStopClick(
-                          stop.stop_id,
-                          stop.latitude,
-                          stop.longitude,
+                        handlePointClick(
+                          point.point_id,
+                          point.latitude,
+                          point.longitude,
                         )
                       }
                       className={`
                       w-full text-left text-sm p-1 rounded border transition-all cursor-pointer
                       ${
-                        selectedStopId === stop.stop_id
+                        selectedStopId === point.point_id
                           ? "bg-blue-50 border-primary ring-2 ring-primary/30 shadow-md"
-                          : "bg-gradient-to-r from-gray-50 to-gray-100 border-gray-200 hover:shadow-sm hover:border-gray-300"
+                          : "bg-linear-to-r from-gray-50 to-gray-100 border-gray-200 hover:shadow-sm hover:border-gray-300"
                       }
                     `}
                     >
@@ -237,24 +237,24 @@ export default function ExpandableRouteCard({
                         </div>
                         <div className="flex items-center space-x-4">
                           <div className="font-medium text-gray-900 truncate">
-                            {stop.stop_name}
+                            {point.point_name}
                           </div>
                           <div className="flex gap-2 mt-1">
                             <span
                               className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                stop.type === "pickup"
+                                point.type === "pickup"
                                   ? "bg-green-100 text-green-800"
                                   : "bg-red-100 text-red-800"
                               }`}
                             >
-                              {stop.type === "pickup" ? "乗車" : "下車"}
+                              {point.type === "pickup" ? "乗車" : "下車"}
                             </span>
                           </div>
                           <div className="text-xs text-gray-600 space-y-0.5 mr-2">
                             <p>
                               到着:{" "}
                               {new Date(
-                                stop.scheduled_arrival,
+                                point.scheduled_arrival,
                               ).toLocaleTimeString("ja-JP", {
                                 hour: "2-digit",
                                 minute: "2-digit",
@@ -263,7 +263,7 @@ export default function ExpandableRouteCard({
                             <p>
                               出発:{" "}
                               {new Date(
-                                stop.scheduled_departure,
+                                point.scheduled_departure,
                               ).toLocaleTimeString("ja-JP", {
                                 hour: "2-digit",
                                 minute: "2-digit",
@@ -306,7 +306,7 @@ export default function ExpandableRouteCard({
           </div>
 
           {/* Right side - Map */}
-          <div className="w-full lg:w-3/5 h-[400px] lg:h-[800px] border-t lg:border-t-0 lg:border-l border-gray-200 bg-gray-100">
+          <div className="w-full lg:w-3/5 h-100 lg:h-200 border-t lg:border-t-0 lg:border-l border-gray-200 bg-gray-100">
             <FukutomiMap ref={mapRef} selectedRoute={route} />
           </div>
         </div>

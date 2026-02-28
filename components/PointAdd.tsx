@@ -49,7 +49,7 @@ export default function PointAdd({
     if (isOpen && isEditMode && editPoint) {
       setFormData({
         name: editPoint.name,
-        address: editPoint.address,
+        address: editPoint.address ?? "",
         ability: editPoint.ability,
         type: editPoint.type,
         tags: editPoint.tags,

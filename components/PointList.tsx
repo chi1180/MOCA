@@ -75,7 +75,7 @@ export default function PointList({
   return (
     <div
       ref={containerRef}
-      className="flex flex-col gap-3 max-h-[400px] overflow-y-auto pr-2"
+      className="flex flex-col gap-3 max-h-100 overflow-y-auto pr-2"
     >
       {points.map((point) => (
         <div

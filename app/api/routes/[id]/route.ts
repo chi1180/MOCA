@@ -139,16 +139,20 @@ async function enrichRouteDataWithOSRM(route: Route): Promise<Route> {
     return route;
   }
 
-  const stops = route.route_data.stops.map((stop) => ({
-    stop_id: stop.stop_id,
-    stop_name: stop.stop_name,
+  const points = route.route_data.stops.map((stop) => ({
+    id: stop.point_id,
+    name: stop.point_name,
     latitude: stop.latitude,
     longitude: stop.longitude,
-    type: stop.type,
-    reservation_id: stop.reservation_id,
+    type:
+      stop.type === "pickup" ? ("departure" as const) : ("traveling" as const),
+    ability: "get_on_off" as const,
+    address: null,
+    created_at: null,
+    tags: [],
   }));
 
-  if (stops.length === 0) {
+  if (points.length === 0) {
     return route;
   }
 
@@ -156,7 +160,7 @@ async function enrichRouteDataWithOSRM(route: Route): Promise<Route> {
   const startTime = new Date(route.route_data.stops[0].scheduled_arrival);
 
   try {
-    const enrichedRouteData = await getOrGenerateRouteData(stops, startTime);
+    const enrichedRouteData = await getOrGenerateRouteData(points, startTime);
 
     return {
       ...route,

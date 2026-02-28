@@ -1,17 +1,4 @@
-export type StopAbility = "get_on" | "get_off" | "get_on_off";
-export type StopType = "departure" | "traveling";
-
-export interface Stop {
-  id: string;
-  name: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  ability: StopAbility;
-  type: StopType;
-  tags: string[];
-  createdAt: string;
-}
+import type { Point } from "./api.points.types";
 
 /**
  * ルート内の停車種別
@@ -23,8 +10,8 @@ type RouteStopType = "pickup" | "dropoff";
  */
 interface RouteStop {
   order: number;
-  stop_id: string;
-  stop_name: string;
+  point_id: string;
+  point_name: string;
   latitude: number;
   longitude: number;
   type: RouteStopType;
@@ -112,9 +99,7 @@ interface Route {
 // =============================================
 
 export type {
-  Stop,
-  StopAbility,
-  StopType,
+  Point,
   RouteStopType,
   RouteStop,
   RouteData,

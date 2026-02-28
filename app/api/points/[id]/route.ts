@@ -33,7 +33,7 @@ function dbRowToPoint(row: {
     ability: row.ability as "get_on" | "get_off" | "get_on_off",
     type: row.type as "departure" | "arrival" | "traveling",
     tags: row.tags ?? [],
-    createdAt: row.created_at ?? new Date().toISOString(),
+    created_at: row.created_at ?? new Date().toISOString(),
   };
 }
 
@@ -47,7 +47,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     }
 
     const { data, error } = await supabase
-      .from("stops")
+      .from("points")
       .select("*")
       .eq("id", id)
       .single();
@@ -106,7 +106,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       validationResult.data;
 
     const { data, error } = await supabase
-      .from("stops")
+      .from("points")
       .update({
         name,
         address,
@@ -160,7 +160,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
       return errorResponse("Invalid point ID format", 400);
     }
 
-    const { error } = await supabase.from("stops").delete().eq("id", id);
+    const { error } = await supabase.from("points").delete().eq("id", id);
 
     if (error) {
       return handleSupabaseError(error);

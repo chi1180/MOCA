@@ -10,13 +10,7 @@ import type {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { LucideTags } from "lucide-react";
-import {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useCallback,
-} from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import {
   GeoJSON,
   MapContainer,
@@ -81,13 +75,11 @@ function MapController({
   selectedPointId,
   points,
   selectedRoute,
-  stopMarkerRefs,
 }: {
   mapInstanceRef: React.MutableRefObject<L.Map | null>;
   selectedPointId?: string | null;
   points?: Point[];
   selectedRoute?: Route | null;
-  stopMarkerRefs?: React.MutableRefObject<Map<string, L.Marker>>;
 }) {
   const map = useMap();
 
@@ -128,11 +120,11 @@ function MapController({
 
   // Fit bounds to route when it's selected
   useEffect(() => {
-    if (selectedRoute && selectedRoute.route_data.osrm_geometry) {
+    if (selectedRoute?.route_data.osrm_geometry) {
       const coordinates = selectedRoute.route_data.osrm_geometry.coordinates;
       if (coordinates.length > 0) {
         const bounds = L.latLngBounds(
-          coordinates.map((coord) => [coord[1], coord[0]]), // OSRM returns [lon, lat], convert to [lat, lon]
+          coordinates.map((coord) => [coord[1], coord[0]] as [number, number]),
         );
         map.fitBounds(bounds, { padding: [50, 50], duration: 0.5 });
       }
@@ -220,18 +212,18 @@ function RouteStops({
     <>
       {stops.map((stop, index) => (
         <Marker
-          key={`${stop.stop_id}-${index}`}
+          key={`${stop.point_id}-${index}`}
           position={[stop.latitude, stop.longitude]}
           icon={getStopIcon(stop.type)}
           ref={(markerRef) => {
             if (markerRef && stopMarkerRefs) {
-              stopMarkerRefs.current.set(stop.stop_id, markerRef);
+              stopMarkerRefs.current.set(stop.point_id, markerRef);
             }
           }}
         >
           <Popup>
-            <div className="min-w-[250px]">
-              <h3 className="font-bold text-base mb-1">{stop.stop_name}</h3>
+            <div className="min-w-62.5">
+              <h3 className="font-bold text-base mb-1">{stop.point_name}</h3>
               <div className="flex items-center gap-2 text-xs mb-2">
                 <span
                   className={`
@@ -420,7 +412,7 @@ const FukutomiMap = forwardRef<FukutomiMapRef, FukutomiMapProps>(
               }}
             >
               <Popup>
-                <div className="min-w-[200px]">
+                <div className="min-w-50">
                   <h3 className="font-bold text-base mb-1">{point.name}</h3>
                   <p className="text-sm text-gray-600 mb-2">{point.address}</p>
                   <div className="flex items-center gap-2 text-xs mb-2">
@@ -454,7 +446,6 @@ const FukutomiMap = forwardRef<FukutomiMapRef, FukutomiMapProps>(
           selectedPointId={selectedPointId}
           points={points}
           selectedRoute={selectedRoute}
-          stopMarkerRefs={stopMarkerRefs}
         />
       </MapContainer>
     );
