@@ -1,7 +1,7 @@
 "use client";
 
 import { MAP_DATA } from "@/data/data";
-import type { PointWithId } from "@/types/api.points.types";
+import type { Point } from "@/types/api.points.types";
 import type { Route } from "@/types/api.routes.types";
 import type {
   FukutomiMapProps,
@@ -85,7 +85,7 @@ function MapController({
 }: {
   mapInstanceRef: React.MutableRefObject<L.Map | null>;
   selectedPointId?: string | null;
-  points?: PointWithId[];
+  points?: Point[];
   selectedRoute?: Route | null;
   stopMarkerRefs?: React.MutableRefObject<Map<string, L.Marker>>;
 }) {

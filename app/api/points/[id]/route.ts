@@ -6,10 +6,7 @@ import {
   errorResponse,
 } from "@/lib/api-helpers";
 import { pointSchema } from "@/types/api.points.types";
-import type {
-  CreatePointResponse,
-  PointWithId,
-} from "@/types/api.points.types";
+import type { CreatePointResponse, Point } from "@/types/api.points.types";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -26,7 +23,7 @@ function dbRowToPoint(row: {
   type: string;
   tags: string[];
   created_at: string | null;
-}): PointWithId {
+}): Point {
   return {
     id: row.id,
     name: row.name,

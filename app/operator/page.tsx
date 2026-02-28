@@ -7,7 +7,7 @@ import Sidebar from "@/components/Sidebar";
 import PointAdd from "@/components/PointAdd";
 import PointList from "@/components/PointList";
 import SubpageHeader from "@/components/SubpageHeader";
-import type { PointWithId } from "@/types/api.points.types";
+import type { Point } from "@/types/api.points.types";
 import {
   LucideAlertTriangle,
   LucideMapPin,
@@ -23,7 +23,7 @@ import toast from "react-hot-toast";
 
 export default function OperatorPage() {
   // State for points data
-  const [points, setPoints] = useState<PointWithId[]>([]);
+  const [points, setPoints] = useState<Point[]>([]);
   const [isLoadingPoints, setIsLoadingPoints] = useState(true);
   const [pointsError, setPointsError] = useState<string | null>(null);
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
@@ -32,11 +32,11 @@ export default function OperatorPage() {
   const [tab, setTab] = useState<"points" | "routes">("points");
   const [isAddSidebarOpen, setIsAddSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setIsEditSidebarOpen] = useState(false);
-  const [editingPoint, setEditingPoint] = useState<PointWithId | null>(null);
+  const [editingPoint, setEditingPoint] = useState<Point | null>(null);
 
   // Dialog state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [deletingPoint, setDeletingPoint] = useState<PointWithId | null>(null);
+  const [deletingPoint, setDeletingPoint] = useState<Point | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Fetch points from API
@@ -67,12 +67,12 @@ export default function OperatorPage() {
   }, [fetchPoints]);
 
   // Handle point selection from list
-  const handlePointSelect = useCallback((point: PointWithId) => {
+  const handlePointSelect = useCallback((point: Point) => {
     setSelectedPointId(point.id);
   }, []);
 
   // Handle point click on map
-  const handleMapPointClick = useCallback((point: PointWithId) => {
+  const handleMapPointClick = useCallback((point: Point) => {
     setSelectedPointId(point.id);
   }, []);
 
@@ -95,7 +95,7 @@ export default function OperatorPage() {
   }, []);
 
   // ========== EDIT SIDEBAR HANDLERS ==========
-  const handleEditSidebarOpen = useCallback((point: PointWithId) => {
+  const handleEditSidebarOpen = useCallback((point: Point) => {
     setEditingPoint(point);
     setIsEditSidebarOpen(true);
   }, []);
@@ -123,7 +123,7 @@ export default function OperatorPage() {
   }, []);
 
   // ========== DELETE DIALOG HANDLERS ==========
-  const handleDeleteDialogOpen = useCallback((point: PointWithId) => {
+  const handleDeleteDialogOpen = useCallback((point: Point) => {
     setDeletingPoint(point);
     setIsDeleteDialogOpen(true);
   }, []);

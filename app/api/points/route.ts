@@ -5,7 +5,7 @@ import {
   pointSchema,
   type CreatePointResponse,
   type GetPointsResponse,
-  type PointWithId,
+  type Point,
 } from "@/types/api.points.types";
 
 // Helper to convert DB row to API response format
@@ -19,7 +19,7 @@ function dbRowToPoint(row: {
   type: string;
   tags: string[];
   created_at: string | null;
-}): PointWithId {
+}): Point {
   return {
     id: row.id,
     name: row.name,
@@ -29,7 +29,7 @@ function dbRowToPoint(row: {
     ability: row.ability as "get_on" | "get_off" | "get_on_off",
     type: row.type as "departure" | "arrival" | "traveling",
     tags: row.tags ?? [],
-    createdAt: row.created_at ?? new Date().toISOString(),
+    created_at: row.created_at ?? new Date().toISOString(),
   };
 }
 
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     const isBasePoint = params.getBoolean("is_base_point");
 
     let query = supabase
-      .from("stops")
+      .from("points")
       .select("*")
       .order("name", { ascending: true });
 
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       return handleSupabaseError(error);
     }
 
-    const points: PointWithId[] = (data ?? []).map(dbRowToPoint);
+    const points: Point[] = (data ?? []).map(dbRowToPoint);
 
     const response: GetPointsResponse = {
       success: true,
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
 
     // Insert into Supabase stops table
     const { data, error } = await supabase
-      .from("stops")
+      .from("points")
       .insert({
         name,
         address,

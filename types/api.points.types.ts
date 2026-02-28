@@ -33,15 +33,9 @@ export const pointSchema = z.object({
 
 export type Point = z.infer<typeof pointSchema>;
 
-// APIレスポンスの型定義
-export interface PointWithId extends Point {
-  id: string;
-  createdAt: string;
-}
-
 export interface CreatePointResponse {
   success: boolean;
-  data?: PointWithId;
+  data?: Point;
   message?: string;
   error?: string;
   details?: Array<{
@@ -52,6 +46,6 @@ export interface CreatePointResponse {
 
 export interface GetPointsResponse {
   success: boolean;
-  data?: PointWithId[];
+  data?: Point[];
   error?: string;
 }

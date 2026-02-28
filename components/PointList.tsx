@@ -2,15 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { LucideLoader2, LucideMapPinOff } from "lucide-react";
-import type { PointWithId } from "@/types/api.points.types";
+import type { Point } from "@/types/api.points.types";
 import PointCard from "./PointCard";
 
 interface PointListProps {
-  points: PointWithId[];
+  points: Point[];
   selectedPointId: string | null;
-  onPointSelect: (point: PointWithId) => void;
-  onPointEdit: (point: PointWithId) => void;
-  onPointDelete: (point: PointWithId) => void;
+  onPointSelect: (point: Point) => void;
+  onPointEdit: (point: Point) => void;
+  onPointDelete: (point: Point) => void;
   isLoading?: boolean;
   error?: string | null;
 }

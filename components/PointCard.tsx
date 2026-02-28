@@ -1,12 +1,12 @@
 import { LucideMapPin, LucidePencil, LucideTrash2 } from "lucide-react";
-import type { PointWithId } from "@/types/api.points.types";
+import type { Point } from "@/types/api.points.types";
 
 interface PointCardProps {
-  point: PointWithId;
+  point: Point;
   isSelected: boolean;
   onClick: () => void;
-  onEdit: (point: PointWithId) => void;
-  onDelete: (point: PointWithId) => void;
+  onEdit: (point: Point) => void;
+  onDelete: (point: Point) => void;
 }
 
 // Get label for ability
