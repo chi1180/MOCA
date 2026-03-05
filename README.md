@@ -1,36 +1,168 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MOCA — Mobility Coordination App
 
-## Getting Started
+MOCA is a Next.js (App Router) application for on-demand mobility coordination, designed for "福富町" style use-cases. It features a Japanese-localized UI for both passengers and operators, a built-in HTTP API, and geospatial routing powered by Supabase and OSRM.
 
-First, run the development server:
+This README is your technical guide—covering project structure, setup, API, integrations, and design notes to help you get productive fast.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Quick Start](#quick-start)
+- [Environment Variables](#environment-variables)
+- [Architecture](#architecture)
+- [Key Files & Directories](#key-files--directories)
+- [API Design](#api-design)
+- [Data Flow & Integrations](#data-flow--integrations)
+- [Types & Validation](#types--validation)
+- [UI Structure](#ui-structure)
+- [Migrations & Database](#migrations--database)
+- [Testing & Linting](#testing--linting)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+
+---
+
+## Overview
+
+- **Framework:** Next.js (App Router), React 19, TypeScript
+- **UI:**
+  - Passenger booking (`app/page.tsx`)
+  - Operator dashboard (`app/operator`)
+- **API:** Next.js route handlers (`app/api/*`) using Supabase
+- **Geospatial:** OSRM integration with fallback dummy routing
+
+## Quick Start
+
+1. **Install dependencies** (choose one):
+
+   ```sh
+   npm install
+   # or
+   pnpm install
+   # or
+   yarn
+   ```
+
+2. **Configure environment:**
+   Create `.env.local` (see [Environment Variables](#environment-variables)), then run:
+
+   ```sh
+   npm run dev
+   # or
+   pnpm dev
+   ```
+
+3. **Scripts:**
+   Available in `package.json`:
+   - `dev` — Start dev server
+   - `build` — Production build
+   - `start` — Run built app
+   - `types` — Type-check
+
+## Environment Variables
+
+Create `.env.local` (do not commit):
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Missing variables will cause errors in `lib/supabase.ts`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Frontend:** React pages/components call Next.js API routes (`app/api/*`)
+- **Backend:** API routes use Supabase client (`lib/supabase.ts`)
+- **Routing:** `lib/osrm.ts` handles OSRM HTTP API calls, with fallback to dummy generator
+- **Types:** Defined in `/types/*`, validated with Zod
+- **UI:** Components in `/components` use strict typing
 
-## Learn More
+## Key Files & Directories
 
-To learn more about Next.js, take a look at the following resources:
+- **App Entrypoints:**
+  - `app/page.tsx` — Passenger booking
+  - `app/operator/page.tsx` — Operator dashboard
+  - `app/layout.tsx` — Global layout, font, footer
+- **API Handlers:**
+  - `app/api/points/route.ts` — List/create points
+  - `app/api/points/[id]/route.ts` — Single point CRUD
+  - `app/api/routes/route.ts` — Routes list/create
+  - `app/api/reservations/*`, `app/api/vehicles/*`, `app/api/demand-predictions/*` — More endpoints
+- **Lib:**
+  - `lib/supabase.ts` — Supabase client
+  - `lib/api-helpers.ts` — Response helpers, Zod formatting, error translation
+  - `lib/osrm.ts` — OSRM integration & fallback
+- **Types:**
+  - `types/` — API/component types, Zod schemas
+- **Components:**
+  - `components/Booking.tsx`, `FukutomiMap.tsx`, `RouteList.tsx`, `PointList.tsx`, etc.
+- **Docs:**
+  - `docs/API.md` — API details & examples
+  - `docs/migrations/` — SQL migrations
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## API Design
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+All API routes return JSON in a consistent format:
 
-## Deploy on Vercel
+- **Success:**
+  ```json
+  { "success": true, "data": { ... }, "message": "optional" }
+  ```
+- **Error:**
+  ```json
+  {
+    "success": false,
+    "error": "message",
+    "details": [{ "field": "name", "message": "..." }]
+  }
+  ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+See `docs/API.md` for full endpoint specs.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Data Flow & Integrations
+
+- **Supabase:**
+  Typed client in `lib/supabase.ts`. Errors mapped to user-friendly messages via `handleSupabaseError` in `lib/api-helpers.ts`.
+- **OSRM:**
+  - `generateRouteWithOSRM(points, startTime)` — Real routing
+  - `generateDummyRouteData(points, startTime)` — Fallback
+  - `getOrGenerateRouteData(...)` — Tries OSRM, falls back if needed
+
+OSRM is called via the public `router.project-osrm.org` URL. For production, consider hosting your own OSRM instance or using a paid routing API for stability.
+
+## Types & Validation
+
+- **Zod schemas** for all API payloads (see `types/api.points.types.ts`)
+- **Helpers in `lib/api-helpers.ts`:**
+  - `formatZodErrors()` — Normalize validation errors
+  - `validateBody(request, schema)` — Safe JSON + schema check
+  - `parseQueryParams(request)` — Typed query parsing
+  - `handleSupabaseError(error)` — DB error translation
+- **Type hints** for Supabase DB in `types/supabase.types.ts`
+
+## UI Structure
+
+- **Map:** `components/FukutomiMap.tsx` (Leaflet, client-only)
+- **Booking:** `components/Booking.tsx` (map + route list + reservation)
+- **Operator:** CRUD for points/routes, live map updates
+- **Primitives:** `Header.tsx`, `Sidebar.tsx`, `Card.tsx`, `Dialog.tsx`, etc.
+
+The operator page (`app/operator/page.tsx`) demonstrates the full CRUD flow for points, including live map updates.
+
+## Migrations & Database
+
+- SQL migrations in `docs/migrations/`
+- Schema changes: update migrations and Zod types together
+- Use Supabase panel or migration runner to apply SQL
+
+## Testing & Linting
+
+- TypeScript strict mode
+- Type-check:
+  ```sh
+  npm run types
+  ```
