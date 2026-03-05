@@ -18,40 +18,52 @@ https://supabase.com/dashboard/project/_/settings/api
 
 ## API Endpoints
 
-### Stops (停留所)
+### Points (停留所/ポイント)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/stops` | Get all stops |
-| GET | `/api/stops?is_base_point=true` | Get stops filtered by base point status |
-| POST | `/api/stops` | Create a new stop |
-| GET | `/api/stops/[id]` | Get a single stop by ID |
-| PUT | `/api/stops/[id]` | Update a stop |
-| DELETE | `/api/stops/[id]` | Delete a stop |
+| Method | Endpoint                         | Description                              |
+| ------ | -------------------------------- | ---------------------------------------- |
+| GET    | `/api/points`                    | Get all points                           |
+| GET    | `/api/points?is_base_point=true` | Get points filtered by base point status |
+| POST   | `/api/points`                    | Create a new point                       |
+| GET    | `/api/points/[id]`               | Get a single point by ID                 |
+| PUT    | `/api/points/[id]`               | Update a point                           |
+| DELETE | `/api/points/[id]`               | Delete a point                           |
 
-#### Create/Update Stop Body
+#### Create/Update Point Body
 
 ```json
 {
   "name": "役場前",
-  "latitude": 35.123456,
-  "longitude": 139.567890,
   "address": "○○町役場前",
-  "is_base_point": true
+  "latitude": 35.123456,
+  "longitude": 139.56789,
+  "ability": "get_on_off",
+  "type": "departure",
+  "tags": ["base", "accessible"]
 }
 ```
 
+#### Point Field Descriptions
+
+- `name` (string, required) - ポイント名
+- `address` (string, optional) - 住所
+- `latitude` (number, required) - 緯度
+- `longitude` (number, required) - 経度
+- `ability` (string, required) - 乗降能力: `get_on` / `get_off` / `get_on_off`
+- `type` (string, required) - ポイント種別: `departure` / `arrival` / `traveling`
+- `tags` (array, optional) - タグ配列 (例: ["base", "accessible"])
+
 ### Vehicles (車両)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/vehicles` | Get all vehicles |
-| GET | `/api/vehicles?status=active` | Filter by status (active/inactive/maintenance) |
-| GET | `/api/vehicles?vehicle_type=minibus` | Filter by type (minibus/taxi/wagon) |
-| POST | `/api/vehicles` | Create a new vehicle |
-| GET | `/api/vehicles/[id]` | Get a single vehicle by ID |
-| PUT | `/api/vehicles/[id]` | Update a vehicle |
-| DELETE | `/api/vehicles/[id]` | Delete a vehicle |
+| Method | Endpoint                             | Description                                    |
+| ------ | ------------------------------------ | ---------------------------------------------- |
+| GET    | `/api/vehicles`                      | Get all vehicles                               |
+| GET    | `/api/vehicles?status=active`        | Filter by status (active/inactive/maintenance) |
+| GET    | `/api/vehicles?vehicle_type=minibus` | Filter by type (minibus/taxi/wagon)            |
+| POST   | `/api/vehicles`                      | Create a new vehicle                           |
+| GET    | `/api/vehicles/[id]`                 | Get a single vehicle by ID                     |
+| PUT    | `/api/vehicles/[id]`                 | Update a vehicle                               |
+| DELETE | `/api/vehicles/[id]`                 | Delete a vehicle                               |
 
 #### Create/Update Vehicle Body
 
@@ -66,16 +78,17 @@ https://supabase.com/dashboard/project/_/settings/api
 
 ### Reservations (予約)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/reservations` | Get all reservations (with stop info) |
-| GET | `/api/reservations?status=pending` | Filter by status |
-| GET | `/api/reservations?date=2026-01-27` | Filter by date |
-| GET | `/api/reservations?pickup_stop_id=uuid` | Filter by pickup stop |
-| POST | `/api/reservations` | Create a new reservation |
-| GET | `/api/reservations/[id]` | Get a single reservation by ID |
-| PUT | `/api/reservations/[id]` | Update a reservation |
-| DELETE | `/api/reservations/[id]` | Delete a reservation |
+| Method | Endpoint                                  | Description                            |
+| ------ | ----------------------------------------- | -------------------------------------- |
+| GET    | `/api/reservations`                       | Get all reservations (with point info) |
+| GET    | `/api/reservations?status=pending`        | Filter by status                       |
+| GET    | `/api/reservations?date=2026-01-27`       | Filter by date                         |
+| GET    | `/api/reservations?pickup_point_id=uuid`  | Filter by pickup point                 |
+| GET    | `/api/reservations?dropoff_point_id=uuid` | Filter by dropoff point                |
+| POST   | `/api/reservations`                       | Create a new reservation               |
+| GET    | `/api/reservations/[id]`                  | Get a single reservation by ID         |
+| PUT    | `/api/reservations/[id]`                  | Update a reservation                   |
+| DELETE | `/api/reservations/[id]`                  | Delete a reservation                   |
 
 #### Reservation Status Values
 
@@ -100,18 +113,24 @@ https://supabase.com/dashboard/project/_/settings/api
 }
 ```
 
+#### Query Parameters
+
+- `pickup_point_id` - Filter by pickup point ID
+- `dropoff_point_id` - Filter by dropoff point ID
+- `date` - Filter by date (YYYY-MM-DD format, filters by requested_pickup_time)
+
 ### Routes (運行ルート)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/routes` | Get all routes (with vehicle info) |
-| GET | `/api/routes?status=planned` | Filter by status |
-| GET | `/api/routes?date=2026-01-27` | Filter by route date |
-| GET | `/api/routes?vehicle_id=uuid` | Filter by vehicle |
-| POST | `/api/routes` | Create a new route |
-| GET | `/api/routes/[id]` | Get a single route by ID |
-| PUT | `/api/routes/[id]` | Update a route |
-| DELETE | `/api/routes/[id]` | Delete a route |
+| Method | Endpoint                      | Description                        |
+| ------ | ----------------------------- | ---------------------------------- |
+| GET    | `/api/routes`                 | Get all routes (with vehicle info) |
+| GET    | `/api/routes?status=planned`  | Filter by status                   |
+| GET    | `/api/routes?date=2026-01-27` | Filter by route date               |
+| GET    | `/api/routes?vehicle_id=uuid` | Filter by vehicle                  |
+| POST   | `/api/routes`                 | Create a new route                 |
+| GET    | `/api/routes/[id]`            | Get a single route by ID           |
+| PUT    | `/api/routes/[id]`            | Update a route                     |
+| DELETE | `/api/routes/[id]`            | Delete a route                     |
 
 #### Route Status Values
 
@@ -131,12 +150,11 @@ https://supabase.com/dashboard/project/_/settings/api
     "stops": [
       {
         "order": 1,
-        "stop_id": "uuid",
-        "stop_name": "役場前",
+        "point_id": "uuid",
+        "point_name": "役場前",
         "latitude": 35.1234,
         "longitude": 139.5678,
         "type": "pickup",
-        "reservation_id": "uuid",
         "scheduled_arrival": "2026-01-27T09:00:00+09:00",
         "scheduled_departure": "2026-01-27T09:02:00+09:00"
       }
@@ -149,15 +167,15 @@ https://supabase.com/dashboard/project/_/settings/api
 
 ### Demand Predictions (需要予測)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/demand-predictions` | Get all predictions |
-| GET | `/api/demand-predictions?date=2026-01-27` | Filter by specific date |
-| GET | `/api/demand-predictions?start_date=2026-01-01&end_date=2026-01-31` | Filter by date range |
-| POST | `/api/demand-predictions` | Create/upsert a prediction |
-| GET | `/api/demand-predictions/[id]` | Get a single prediction by ID |
-| PUT | `/api/demand-predictions/[id]` | Update a prediction |
-| DELETE | `/api/demand-predictions/[id]` | Delete a prediction |
+| Method | Endpoint                                                            | Description                   |
+| ------ | ------------------------------------------------------------------- | ----------------------------- |
+| GET    | `/api/demand-predictions`                                           | Get all predictions           |
+| GET    | `/api/demand-predictions?date=2026-01-27`                           | Filter by specific date       |
+| GET    | `/api/demand-predictions?start_date=2026-01-01&end_date=2026-01-31` | Filter by date range          |
+| POST   | `/api/demand-predictions`                                           | Create/upsert a prediction    |
+| GET    | `/api/demand-predictions/[id]`                                      | Get a single prediction by ID |
+| PUT    | `/api/demand-predictions/[id]`                                      | Update a prediction           |
+| DELETE | `/api/demand-predictions/[id]`                                      | Delete a prediction           |
 
 #### Create/Update Demand Prediction Body
 
@@ -214,11 +232,11 @@ https://supabase.com/dashboard/project/_/settings/api
 
 ## HTTP Status Codes
 
-| Code | Description |
-|------|-------------|
-| 200 | Success |
-| 201 | Created |
-| 400 | Bad Request (validation error, invalid UUID) |
-| 404 | Not Found |
-| 409 | Conflict (duplicate record) |
-| 500 | Internal Server Error |
+| Code | Description                                  |
+| ---- | -------------------------------------------- |
+| 200  | Success                                      |
+| 201  | Created                                      |
+| 400  | Bad Request (validation error, invalid UUID) |
+| 404  | Not Found                                    |
+| 409  | Conflict (duplicate record)                  |
+| 500  | Internal Server Error                        |

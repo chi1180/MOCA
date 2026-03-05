@@ -45,7 +45,9 @@ export default function RouteCard({
   onClick,
 }: RouteCardProps) {
   const firstStop = route.route_data.stops[0];
-  const lastStop = route.route_data.stops[route.route_data.stops.length - 1];
+  const lastStop = route.route_data.stops.at(-1);
+
+  console.dir(route, { depth: null });
 
   return (
     <button
@@ -76,7 +78,8 @@ export default function RouteCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             <h3 className="font-semibold text-gray-900 truncate">
-              {route.vehicle_id}
+              {route.route_data.stops[0].point_name} から{" "}
+              {route.route_data.stops.at(-1)?.point_name} 行き
             </h3>
             <span
               className={`

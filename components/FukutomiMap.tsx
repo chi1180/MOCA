@@ -212,7 +212,7 @@ function RouteStops({
     <>
       {stops.map((stop, index) => (
         <Marker
-          key={`${stop.point_id}-${index}`}
+          key={`${stop.point_id}-${index.toString()}`}
           position={[stop.latitude, stop.longitude]}
           icon={getStopIcon(stop.type)}
           ref={(markerRef) => {
