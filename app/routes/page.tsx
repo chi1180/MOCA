@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import SubpageHeader from "@/components/SubpageHeader";
 import ExpandableRouteCard from "@/components/ExpandableRouteCard";
 import type { Route } from "@/types/api.routes.types";
+import type { ExpandableRouteCardRef } from "@/components/ExpandableRouteCard";
+import { useSearchParams } from "next/navigation";
 
 export default function Page() {
+  const searchParams = useSearchParams();
+  const queriedRuoteId = searchParams.get("id");
+
   const [routes, setRoutes] = useState<Route[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const cardRefs = useRef<{ [key: string]: ExpandableRouteCardRef | null }>({});
 
   useEffect(() => {
     const fetchRoutes = async () => {
@@ -33,6 +39,15 @@ export default function Page() {
 
     fetchRoutes();
   }, []);
+
+  // queriedRouteIdが変わったときに該当するカードにスクロール
+  useEffect(() => {
+    if (queriedRuoteId && cardRefs.current[queriedRuoteId]) {
+      setTimeout(() => {
+        cardRefs.current[queriedRuoteId]?.scrollIntoView();
+      }, 300);
+    }
+  }, [queriedRuoteId]);
 
   return (
     <div className="w-full h-full bg-background">
@@ -74,7 +89,16 @@ export default function Page() {
                 </p>
                 <div className="grid grid-cols-1 gap-3">
                   {routes.map((route) => (
-                    <ExpandableRouteCard key={route.id} route={route} />
+                    <ExpandableRouteCard
+                      key={route.id}
+                      ref={(el) => {
+                        if (el) {
+                          cardRefs.current[route.id] = el;
+                        }
+                      }}
+                      route={route}
+                      expanded={queriedRuoteId === route.id}
+                    />
                   ))}
                 </div>
               </>

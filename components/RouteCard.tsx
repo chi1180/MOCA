@@ -1,4 +1,11 @@
-import { LucideBus, LucideMapPin, LucideClock } from "lucide-react";
+import Link from "next/link";
+import {
+  LucideBus,
+  LucideMapPin,
+  LucideClock,
+  LucideRoute,
+  LucideArrowRight,
+} from "lucide-react";
 import type { Route } from "@/types/api.routes.types";
 
 interface RouteCardProps {
@@ -44,11 +51,6 @@ export default function RouteCard({
   isSelected,
   onClick,
 }: RouteCardProps) {
-  const firstStop = route.route_data.stops[0];
-  const lastStop = route.route_data.stops.at(-1);
-
-  console.dir(route, { depth: null });
-
   return (
     <button
       type="button"
@@ -63,60 +65,84 @@ export default function RouteCard({
         }
       `}
     >
-      <div className="flex items-start gap-3">
-        {/* Icon */}
-        <div
-          className={`
-            shrink-0 w-10 h-10 rounded-full flex items-center justify-center
-            ${isSelected ? "bg-primary text-white" : "bg-gray-100 text-gray-600"}
-          `}
-        >
-          <LucideBus size={20} />
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <h3 className="font-semibold text-gray-900 truncate">
-              {route.route_data.stops[0].point_name} から{" "}
-              {route.route_data.stops.at(-1)?.point_name} 行き
-            </h3>
-            <span
-              className={`
-                text-xs px-2 py-0.5 rounded-full font-medium shrink-0
-                ${getStatusColor(route.status)}
-              `}
-            >
-              {getStatusLabel(route.status)}
-            </span>
+      <div className="flex flex-col gap-3">
+        {/* Header with icon and content */}
+        <div className="flex items-start gap-3">
+          {/* Icon */}
+          <div
+            className={`
+              shrink-0 w-10 h-10 rounded-full flex items-center justify-center
+              ${isSelected ? "bg-primary text-white" : "bg-gray-100 text-gray-600"}
+            `}
+          >
+            <LucideBus size={20} />
           </div>
 
-          {/* Route info */}
-          <div className="space-y-2 text-sm">
-            {/* Start and End points */}
-            <div className="flex items-center gap-1 text-gray-600">
-              <LucideMapPin size={14} className="shrink-0" />
-              <span className="truncate">
-                {firstStop?.point_name} → {lastStop?.point_name}
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <h3 className="font-semibold text-gray-900 truncate">
+                {route.route_data.stops[0].point_name} から{" "}
+                {route.route_data.stops.at(-1)?.point_name} 行き
+              </h3>
+              <span
+                className={`
+                  text-xs px-2 py-0.5 rounded-full font-medium shrink-0
+                  ${getStatusColor(route.status)}
+                `}
+              >
+                {getStatusLabel(route.status)}
               </span>
             </div>
 
-            {/* Duration and Distance */}
-            <div className="flex items-center gap-2 text-gray-600">
-              <div className="flex items-center gap-1">
-                <LucideClock size={14} className="shrink-0" />
-                <span>{route.route_data.estimated_duration_minutes}分</span>
+            {/* Route info */}
+            <div className="space-y-2 text-sm">
+              {/* Start and End points */}
+              <div className="flex items-center gap-1 text-gray-600">
+                <LucideMapPin size={14} className="shrink-0" />
+                <span className="truncate">
+                  {route.route_data.stops
+                    .map((point) => point.point_name)
+                    .join(" → ")}
+                </span>
               </div>
-              <span className="text-gray-400">•</span>
-              <span>{route.route_data.total_distance_km} km</span>
-            </div>
 
-            {/* Number of stops */}
-            <div className="text-xs text-gray-500">
-              停車地点: {route.route_data.stops.length}箇所
+              {/* Duration and Distance */}
+              <div className="flex items-center gap-2 text-gray-600">
+                <div className="flex items-center gap-1">
+                  <LucideClock size={14} className="shrink-0" />
+                  <span>{route.route_data.estimated_duration_minutes}分</span>
+                </div>
+                <span className="text-gray-400">•</span>
+                <div className="flex items-center gap-1">
+                  <LucideRoute size={14} className="shrink-0" />
+                  <span>
+                    {route.route_data.total_distance_km.toFixed(1)} km
+                  </span>
+                </div>
+              </div>
+
+              {/* Number of stops */}
+              <div className="text-xs text-gray-500">
+                停車地点: {route.route_data.stops.length}箇所
+              </div>
             </div>
           </div>
         </div>
+
+        {/* Detail link button */}
+        <Link
+          href={`/routes?id=${route.id}`}
+          onClick={(e) => e.stopPropagation()}
+          className="
+            flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium
+            bg-primary/10 text-primary hover:bg-primary/20 transition-colors
+            w-fit
+          "
+        >
+          詳細を表示
+          <LucideArrowRight size={16} />
+        </Link>
       </div>
     </button>
   );

@@ -1,12 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useEffect, forwardRef } from "react";
 import {
   LucideBus,
   LucideMapPin,
   LucideClock,
   LucideChevronDown,
   LucideJapaneseYen,
+  LucideCalendarCheck,
+  LucideRuler,
+  LucideTimer,
+  LucideAlertCircle,
 } from "lucide-react";
 import type { Route } from "@/types/api.routes.types";
 import type { FukutomiMapRef } from "@/types/components.map.types";
@@ -14,6 +18,11 @@ import dynamic from "next/dynamic";
 
 interface ExpandableRouteCardProps {
   route: Route;
+  expanded: boolean;
+}
+
+export interface ExpandableRouteCardRef {
+  scrollIntoView: () => void;
 }
 
 // Get status label
@@ -48,15 +57,40 @@ function getStatusColor(status: string): string {
   }
 }
 
-export default function ExpandableRouteCard({
-  route,
-}: ExpandableRouteCardProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
+const ExpandableRouteCard = forwardRef<
+  ExpandableRouteCardRef,
+  ExpandableRouteCardProps
+>(function ExpandableRouteCard({ route, expanded }, ref) {
+  const [isExpanded, setIsExpanded] = useState(expanded);
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
   const mapRef = useRef<FukutomiMapRef>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  const firstPoint = route.route_data.stops[0];
-  const lastPoint = route.route_data.stops[route.route_data.stops.length - 1];
+  // 展開状態が変わったときにスクロールする
+  useEffect(() => {
+    if (isExpanded && containerRef.current) {
+      setTimeout(() => {
+        containerRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 100);
+    }
+  }, [isExpanded]);
+
+  // 親コンポーネントから呼ばれたときにスクロール
+  useEffect(() => {
+    if (ref && typeof ref !== "function") {
+      ref.current = {
+        scrollIntoView: () => {
+          containerRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        },
+      };
+    }
+  }, [ref]);
 
   const FukutomiMap = useMemo(
     () =>
@@ -89,6 +123,7 @@ export default function ExpandableRouteCard({
 
   return (
     <div
+      ref={containerRef}
       className={`
         w-full text-left rounded-lg border overflow-hidden transition-all duration-500 ease-out
         ${
@@ -137,7 +172,9 @@ export default function ExpandableRouteCard({
               <div className="flex items-center gap-1 text-gray-600">
                 <LucideMapPin size={14} className="shrink-0" />
                 <span className="truncate">
-                  {firstPoint?.point_name} → {lastPoint?.point_name}
+                  {route.route_data.stops
+                    .map((point) => point.point_name)
+                    .join(" → ")}
                 </span>
               </div>
 
@@ -150,7 +187,7 @@ export default function ExpandableRouteCard({
               {/* Price (placeholder - adjust if actual price data exists) */}
               <div className="flex items-center gap-1 text-gray-600">
                 <LucideJapaneseYen size={14} className="shrink-0" />
-                <span>¥0</span>
+                <span>0</span>
               </div>
             </div>
           </div>
@@ -178,39 +215,79 @@ export default function ExpandableRouteCard({
         <div className="w-full flex lg:flex-row bg-white">
           {/* Left side - Details panel */}
           <div className="w-full lg:w-2/5 p-4 overflow-y-auto max-h-125 lg:max-h-200 border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col justify-between">
-            <div className="w-full space-y-4">
+            <div className="w-full space-y-8">
               {/* Route Date */}
               <div className="space-y-2">
-                <h4 className="text-sm font-semibold text-gray-900">運行日</h4>
-                <p className="text-sm text-gray-600">{route.route_date}</p>
+                <div className="flex items-center gap-2.5">
+                  <div className="bg-primary p-2 rounded-full">
+                    <LucideCalendarCheck
+                      size={18}
+                      className="bg-transparent text-white"
+                    />
+                  </div>
+                  <h4 className="text-sm font-semibold text-gray-900">
+                    運行日
+                  </h4>
+                </div>
+                <div className="pl-11">
+                  <p className="text-sm text-gray-600">{route.route_date}</p>
+                </div>
               </div>
 
               {/* Distance */}
               <div className="space-y-2">
-                <h4 className="text-sm font-semibold text-gray-900">
-                  走行距離
-                </h4>
-                <p className="text-sm text-gray-600">
-                  {route.route_data.total_distance_km} km
-                </p>
+                <div className="flex items-center gap-2.5">
+                  <div className="bg-primary p-2 rounded-full">
+                    <LucideRuler
+                      size={18}
+                      className="bg-transparent text-white"
+                    />
+                  </div>
+                  <h4 className="text-sm font-semibold text-gray-900">
+                    走行距離
+                  </h4>
+                </div>
+                <div className="pl-11">
+                  <p className="text-sm text-gray-600">
+                    {route.route_data.total_distance_km} km
+                  </p>
+                </div>
               </div>
 
               {/* Duration */}
               <div className="space-y-2">
-                <h4 className="text-sm font-semibold text-gray-900">
-                  予定時間
-                </h4>
-                <p className="text-sm text-gray-600">
-                  {route.route_data.estimated_duration_minutes}分
-                </p>
+                <div className="flex items-center gap-2.5">
+                  <div className="bg-primary p-2 rounded-full">
+                    <LucideTimer
+                      size={18}
+                      className="bg-transparent text-white"
+                    />
+                  </div>
+                  <h4 className="text-sm font-semibold text-gray-900">
+                    予定時間
+                  </h4>
+                </div>
+                <div className="pl-11">
+                  <p className="text-sm text-gray-600">
+                    {route.route_data.estimated_duration_minutes}分
+                  </p>
+                </div>
               </div>
 
               {/* Stops */}
               <div className="space-y-2">
-                <h4 className="text-sm font-semibold text-gray-900">
-                  停車地点 ({route.route_data.stops.length}箇所)
-                </h4>
-                <div className="space-y-2 max-h-64 overflow-y-auto p-2 pl-1">
+                <div className="flex items-center gap-2.5">
+                  <div className="bg-primary p-2 rounded-full">
+                    <LucideMapPin
+                      size={18}
+                      className="bg-transparent text-white"
+                    />
+                  </div>
+                  <h4 className="text-sm font-semibold text-gray-900">
+                    停車地点 ({route.route_data.stops.length}箇所)
+                  </h4>
+                </div>
+                <div className="space-y-2 max-h-64 overflow-y-auto p-2 pl-11">
                   {route.route_data.stops.map((point, index) => (
                     <button
                       type="button"
@@ -279,17 +356,27 @@ export default function ExpandableRouteCard({
 
               {/* Status */}
               <div className="space-y-2">
-                <h4 className="text-sm font-semibold text-gray-900">
-                  ステータス
-                </h4>
-                <span
-                  className={`
-                  text-xs px-2 py-0.5 rounded-full font-medium shrink-0
-                  ${getStatusColor(route.status)}
-                `}
-                >
-                  {getStatusLabel(route.status)}
-                </span>
+                <div className="flex items-center gap-2.5">
+                  <div className="bg-primary p-2 rounded-full">
+                    <LucideAlertCircle
+                      size={18}
+                      className="bg-transparent text-white"
+                    />
+                  </div>
+                  <h4 className="text-sm font-semibold text-gray-900">
+                    ステータス
+                  </h4>
+                </div>
+                <div className="pl-11">
+                  <span
+                    className={`
+                    text-xs px-2 py-0.5 rounded-full font-medium shrink-0
+                    ${getStatusColor(route.status)}
+                  `}
+                  >
+                    {getStatusLabel(route.status)}
+                  </span>
+                </div>
               </div>
             </div>
             <div className="w-full">
@@ -313,4 +400,6 @@ export default function ExpandableRouteCard({
       </div>
     </div>
   );
-}
+});
+
+export default ExpandableRouteCard;
