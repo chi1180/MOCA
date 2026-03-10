@@ -11,6 +11,7 @@ interface RouteListProps {
   onRouteSelect: (route: Route) => void;
   isLoading?: boolean;
   error?: string | null;
+  showOperatorLink?: boolean;
 }
 
 export default function RouteList({
@@ -19,6 +20,7 @@ export default function RouteList({
   onRouteSelect,
   isLoading = false,
   error = null,
+  showOperatorLink = false,
 }: RouteListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const selectedCardRef = useRef<HTMLDivElement>(null);
@@ -81,6 +83,7 @@ export default function RouteList({
             route={route}
             isSelected={selectedRouteId === route.id}
             onClick={() => onRouteSelect(route)}
+            showOperatorLink={showOperatorLink}
           />
         </div>
       ))}

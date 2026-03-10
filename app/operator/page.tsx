@@ -6,8 +6,10 @@ import Dialog from "@/components/Dialog";
 import Sidebar from "@/components/Sidebar";
 import PointAdd from "@/components/PointAdd";
 import PointList from "@/components/PointList";
+import RouteList from "@/components/RouteList";
 import SubpageHeader from "@/components/SubpageHeader";
 import type { Point } from "@/types/api.points.types";
+import type { Route } from "@/types/api.routes.types";
 import {
   LucideAlertTriangle,
   LucideMapPin,
@@ -18,171 +20,40 @@ import {
   LucideZap,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import type { FukutomiMapRef } from "@/types/components.map.types";
+
+function todayString(): string {
+  return new Date().toISOString().split("T")[0];
+}
 
 export default function OperatorPage() {
-  // State for points data
+  // ── Points state ──────────────────────────────────────────
   const [points, setPoints] = useState<Point[]>([]);
   const [isLoadingPoints, setIsLoadingPoints] = useState(true);
   const [pointsError, setPointsError] = useState<string | null>(null);
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
 
-  // Sidebar state
+  // ── Routes state ──────────────────────────────────────────
+  const [routes, setRoutes] = useState<Route[]>([]);
+  const [isLoadingRoutes, setIsLoadingRoutes] = useState(true);
+  const [routesError, setRoutesError] = useState<string | null>(null);
+  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
+
+  // ── UI state ──────────────────────────────────────────────
   const [tab, setTab] = useState<"points" | "routes">("points");
   const [isAddSidebarOpen, setIsAddSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setIsEditSidebarOpen] = useState(false);
   const [editingPoint, setEditingPoint] = useState<Point | null>(null);
-
-  // Dialog state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [deletingPoint, setDeletingPoint] = useState<Point | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Fetch points from API
-  const fetchPoints = useCallback(async () => {
-    setIsLoadingPoints(true);
-    setPointsError(null);
+  const mapRef = useRef<FukutomiMapRef>(null);
 
-    try {
-      const response = await fetch("/api/points");
-      const data = await response.json();
-
-      if (data.success && data.data) {
-        setPoints(data.data);
-      } else {
-        setPointsError(data.error || "ポイントの取得に失敗しました");
-      }
-    } catch (error) {
-      console.error("Error fetching points:", error);
-      setPointsError("ネットワークエラーが発生しました");
-    } finally {
-      setIsLoadingPoints(false);
-    }
-  }, []);
-
-  // Fetch points on mount
-  useEffect(() => {
-    fetchPoints();
-  }, [fetchPoints]);
-
-  // Handle point selection from list
-  const handlePointSelect = useCallback((point: Point) => {
-    setSelectedPointId(point.id);
-  }, []);
-
-  // Handle point click on map
-  const handleMapPointClick = useCallback((point: Point) => {
-    setSelectedPointId(point.id);
-  }, []);
-
-  // ========== ADD SIDEBAR HANDLERS ==========
-  const handleAddSidebarOpen = useCallback(() => {
-    setIsAddSidebarOpen(true);
-  }, []);
-
-  const handleAddSidebarClose = useCallback(() => {
-    setIsAddSidebarOpen(false);
-  }, []);
-
-  const handlePointAddSubmit = useCallback(() => {
-    setIsAddSidebarOpen(false);
-    fetchPoints();
-  }, [fetchPoints]);
-
-  const handlePointAddCancel = useCallback(() => {
-    setIsAddSidebarOpen(false);
-  }, []);
-
-  // ========== EDIT SIDEBAR HANDLERS ==========
-  const handleEditSidebarOpen = useCallback((point: Point) => {
-    setEditingPoint(point);
-    setIsEditSidebarOpen(true);
-  }, []);
-
-  const handleEditSidebarClose = useCallback(() => {
-    setIsEditSidebarOpen(false);
-    setTimeout(() => {
-      setEditingPoint(null);
-    }, 300);
-  }, []);
-
-  const handlePointEditSubmit = useCallback(() => {
-    setIsEditSidebarOpen(false);
-    setTimeout(() => {
-      setEditingPoint(null);
-      fetchPoints();
-    }, 300);
-  }, [fetchPoints]);
-
-  const handlePointEditCancel = useCallback(() => {
-    setIsEditSidebarOpen(false);
-    setTimeout(() => {
-      setEditingPoint(null);
-    }, 300);
-  }, []);
-
-  // ========== DELETE DIALOG HANDLERS ==========
-  const handleDeleteDialogOpen = useCallback((point: Point) => {
-    setDeletingPoint(point);
-    setIsDeleteDialogOpen(true);
-  }, []);
-
-  const handleDeleteDialogClose = useCallback(() => {
-    setIsDeleteDialogOpen(false);
-    setTimeout(() => {
-      setDeletingPoint(null);
-    }, 300);
-  }, []);
-
-  const handleConfirmDelete = useCallback(async () => {
-    if (!deletingPoint) return;
-
-    setIsDeleting(true);
-    const loadingToast = toast.loading("ポイントを削除中...");
-
-    try {
-      const response = await fetch(`/api/points/${deletingPoint.id}`, {
-        method: "DELETE",
-      });
-
-      const result = await response.json();
-      toast.dismiss(loadingToast);
-
-      if (!response.ok) {
-        toast.error(result.error || "ポイントの削除に失敗しました");
-        return;
-      }
-
-      toast.success(result.message || "ポイントが正常に削除されました");
-
-      // Clear selection if the deleted point was selected
-      if (selectedPointId === deletingPoint.id) {
-        setSelectedPointId(null);
-      }
-
-      setIsDeleteDialogOpen(false);
-      setTimeout(() => {
-        setDeletingPoint(null);
-        fetchPoints();
-      }, 300);
-    } catch (error) {
-      toast.dismiss(loadingToast);
-      console.error("Error deleting point:", error);
-      toast.error("ネットワークエラーが発生しました");
-    } finally {
-      setIsDeleting(false);
-    }
-  }, [deletingPoint, selectedPointId, fetchPoints]);
-
-  const handleCancelDelete = useCallback(() => {
-    setIsDeleteDialogOpen(false);
-    setTimeout(() => {
-      setDeletingPoint(null);
-    }, 300);
-  }, []);
-
-  // Dynamic import of map component (no SSR)
+  // ── Dynamic map import ────────────────────────────────────
   const FukutomiMap = useMemo(
     () =>
       dynamic(() => import("../../components/FukutomiMap"), {
@@ -196,56 +67,195 @@ export default function OperatorPage() {
     [],
   );
 
-  // Top cards component
-  function TopCards() {
-    const CardData = [
-      {
-        description: "登録ポイント",
-        color: "#155dfc",
-        icon: LucideMapPin,
-        value: points.length.toString(),
-      },
-      {
-        description: "今日の運行ルート",
-        color: "#9810fa",
-        icon: LucideRoute,
-        value: "5",
-      },
-      {
-        description: "運行中ルート",
-        color: "#f59e0b",
-        icon: LucideZap,
-        value: "3",
-      },
-      {
-        description: "アクティブユーザ",
-        color: "#10b981",
-        icon: LucideUsers,
-        value: "120+",
-      },
-    ];
-    return (
-      <section className="flex items-center justify-between gap-4">
-        {CardData.map((card, index) => (
-          <Card key={index.toString()} description={card.description}>
-            <div className="flex items-center justify-between">
-              <span
-                className="text-3xl font-semibold"
-                style={{ color: card.color }}
-              >
-                {card.value}
-              </span>
-              <card.icon color={card.color} size={48} opacity={0.6} />
-            </div>
-          </Card>
-        ))}
-      </section>
-    );
-  }
+  // ── Fetch points ──────────────────────────────────────────
+  const fetchPoints = useCallback(async () => {
+    setIsLoadingPoints(true);
+    setPointsError(null);
+    try {
+      const response = await fetch("/api/points");
+      const data = await response.json();
+      if (data.success && data.data) {
+        setPoints(data.data);
+      } else {
+        setPointsError(data.error || "ポイントの取得に失敗しました");
+      }
+    } catch {
+      setPointsError("ネットワークエラーが発生しました");
+    } finally {
+      setIsLoadingPoints(false);
+    }
+  }, []);
+
+  // ── Fetch today's routes ──────────────────────────────────
+  const fetchRoutes = useCallback(async () => {
+    setIsLoadingRoutes(true);
+    setRoutesError(null);
+    try {
+      const response = await fetch(`/api/routes?date=${todayString()}`);
+      const data = await response.json();
+      if (data.success && Array.isArray(data.data)) {
+        setRoutes(data.data);
+        // 先頭ルートを自動選択
+        if (data.data.length > 0 && !selectedRouteId) {
+          setSelectedRouteId(data.data[0].id);
+          setSelectedRoute(data.data[0]);
+        }
+      } else {
+        setRoutesError(data.error || "ルートの取得に失敗しました");
+      }
+    } catch {
+      setRoutesError("ネットワークエラーが発生しました");
+    } finally {
+      setIsLoadingRoutes(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    fetchPoints();
+    fetchRoutes();
+  }, [fetchPoints, fetchRoutes]);
+
+  // ── Derived stats ─────────────────────────────────────────
+  const todayRouteCount = routes.length;
+  const activeRouteCount = routes.filter(
+    (r) => r.status === "in_progress",
+  ).length;
+
+  // ── Point handlers ────────────────────────────────────────
+  const handlePointSelect = useCallback((point: Point) => {
+    setSelectedPointId(point.id);
+  }, []);
+
+  const handleMapPointClick = useCallback((point: Point) => {
+    setSelectedPointId(point.id);
+  }, []);
+
+  const handleAddSidebarOpen = useCallback(() => setIsAddSidebarOpen(true), []);
+  const handleAddSidebarClose = useCallback(
+    () => setIsAddSidebarOpen(false),
+    [],
+  );
+  const handlePointAddSubmit = useCallback(() => {
+    setIsAddSidebarOpen(false);
+    fetchPoints();
+  }, [fetchPoints]);
+  const handlePointAddCancel = useCallback(
+    () => setIsAddSidebarOpen(false),
+    [],
+  );
+
+  const handleEditSidebarOpen = useCallback((point: Point) => {
+    setEditingPoint(point);
+    setIsEditSidebarOpen(true);
+  }, []);
+  const handleEditSidebarClose = useCallback(() => {
+    setIsEditSidebarOpen(false);
+    setTimeout(() => setEditingPoint(null), 300);
+  }, []);
+  const handlePointEditSubmit = useCallback(() => {
+    setIsEditSidebarOpen(false);
+    setTimeout(() => {
+      setEditingPoint(null);
+      fetchPoints();
+    }, 300);
+  }, [fetchPoints]);
+  const handlePointEditCancel = useCallback(() => {
+    setIsEditSidebarOpen(false);
+    setTimeout(() => setEditingPoint(null), 300);
+  }, []);
+
+  const handleDeleteDialogOpen = useCallback((point: Point) => {
+    setDeletingPoint(point);
+    setIsDeleteDialogOpen(true);
+  }, []);
+  const handleDeleteDialogClose = useCallback(() => {
+    setIsDeleteDialogOpen(false);
+    setTimeout(() => setDeletingPoint(null), 300);
+  }, []);
+  const handleCancelDelete = useCallback(() => {
+    setIsDeleteDialogOpen(false);
+    setTimeout(() => setDeletingPoint(null), 300);
+  }, []);
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deletingPoint) return;
+    setIsDeleting(true);
+    const loadingToast = toast.loading("ポイントを削除中...");
+    try {
+      const response = await fetch(`/api/points/${deletingPoint.id}`, {
+        method: "DELETE",
+      });
+      const result = await response.json();
+      toast.dismiss(loadingToast);
+      if (!response.ok) {
+        toast.error(result.error || "ポイントの削除に失敗しました");
+        return;
+      }
+      toast.success(result.message || "ポイントが正常に削除されました");
+      if (selectedPointId === deletingPoint.id) setSelectedPointId(null);
+      setIsDeleteDialogOpen(false);
+      setTimeout(() => {
+        setDeletingPoint(null);
+        fetchPoints();
+      }, 300);
+    } catch {
+      toast.dismiss(loadingToast);
+      toast.error("ネットワークエラーが発生しました");
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [deletingPoint, selectedPointId, fetchPoints]);
+
+  // ── Route handlers ────────────────────────────────────────
+  const handleRouteSelect = useCallback((route: Route) => {
+    setSelectedRouteId(route.id);
+    setSelectedRoute(route);
+  }, []);
+
+  // タブ切り替え時にマップ状態をリセット
+  const handleTabChange = useCallback((next: "points" | "routes") => {
+    setTab(next);
+    if (next === "routes") {
+      setSelectedPointId(null);
+    } else {
+      setSelectedRoute(null);
+      setSelectedRouteId(null);
+    }
+    // マップサイズ再計算
+    setTimeout(() => mapRef.current?.invalidateSize(), 50);
+  }, []);
+
+  // ── TopCards ──────────────────────────────────────────────
+  const cardData = [
+    {
+      description: "登録ポイント",
+      color: "#155dfc",
+      icon: LucideMapPin,
+      value: isLoadingPoints ? "…" : points.length.toString(),
+    },
+    {
+      description: "今日の運行ルート",
+      color: "#9810fa",
+      icon: LucideRoute,
+      value: isLoadingRoutes ? "…" : todayRouteCount.toString(),
+    },
+    {
+      description: "運行中ルート",
+      color: "#f59e0b",
+      icon: LucideZap,
+      value: isLoadingRoutes ? "…" : activeRouteCount.toString(),
+    },
+    {
+      description: "アクティブユーザ",
+      color: "#10b981",
+      icon: LucideUsers,
+      value: "120+",
+    },
+  ];
 
   return (
     <div className="w-full h-full bg-background">
-      {/* ADD SIDEBAR */}
+      {/* ── ADD SIDEBAR ── */}
       <Sidebar
         isOpen={isAddSidebarOpen}
         onClose={handleAddSidebarClose}
@@ -259,7 +269,7 @@ export default function OperatorPage() {
         />
       </Sidebar>
 
-      {/* EDIT SIDEBAR */}
+      {/* ── EDIT SIDEBAR ── */}
       <Sidebar
         isOpen={isEditSidebarOpen}
         onClose={handleEditSidebarClose}
@@ -276,7 +286,7 @@ export default function OperatorPage() {
         )}
       </Sidebar>
 
-      {/* DELETE CONFIRMATION DIALOG */}
+      {/* ── DELETE DIALOG ── */}
       <Dialog
         isOpen={isDeleteDialogOpen}
         onClose={handleDeleteDialogClose}
@@ -304,7 +314,6 @@ export default function OperatorPage() {
               )}
             </div>
           </div>
-
           <div className="flex justify-end gap-2">
             <Button
               type="button"
@@ -325,47 +334,69 @@ export default function OperatorPage() {
         </div>
       </Dialog>
 
-      {/* HEADER */}
+      {/* ── HEADER ── */}
       <SubpageHeader type="operator" />
 
-      {/* MAIN CONTENT */}
+      {/* ── MAIN ── */}
       <main className="max-w-7xl mx-auto space-y-8 pt-8 pb-16 px-4">
         {/* TOP Cards */}
-        <TopCards />
+        <section className="flex items-center justify-between gap-4">
+          {cardData.map((card, index) => (
+            <Card key={index.toString()} description={card.description}>
+              <div className="flex items-center justify-between">
+                <span
+                  className="text-3xl font-semibold"
+                  style={{ color: card.color }}
+                >
+                  {card.value}
+                </span>
+                <card.icon color={card.color} size={48} opacity={0.6} />
+              </div>
+            </Card>
+          ))}
+        </section>
 
-        {/* Point management area */}
+        {/* ── Management area ── */}
         <section className="flex justify-between gap-4">
-          {/* Map Section */}
+          {/* Map */}
           <div className="w-1/2 aspect-square">
             <Card
               title="福富町マップ"
-              description="ポイントをクリックすると詳細が表示されます"
+              description={
+                tab === "points"
+                  ? "ポイントをクリックすると詳細が表示されます"
+                  : "ルートを選択すると経路が表示されます"
+              }
               icon={<LucideMapPin />}
             >
               <FukutomiMap
-                points={points}
-                selectedPointId={selectedPointId}
-                onPointClick={handleMapPointClick}
+                ref={mapRef}
+                points={tab === "points" ? points : []}
+                selectedPointId={tab === "points" ? selectedPointId : null}
+                onPointClick={
+                  tab === "points" ? handleMapPointClick : undefined
+                }
+                selectedRoute={tab === "routes" ? selectedRoute : null}
               />
             </Card>
           </div>
 
-          {/* List Section */}
+          {/* List panel */}
           <div className="w-1/2 flex flex-col gap-8">
-            {/* TAB Buttons */}
+            {/* Tab buttons */}
             <div className="w-full flex gap-2">
               <Button
                 label="ポイント管理"
                 type="button"
                 filled={tab !== "points"}
-                onClick={() => setTab("points")}
+                onClick={() => handleTabChange("points")}
                 icon={<LucideMapPin size={18} />}
               />
               <Button
                 label="ルート管理"
                 type="button"
                 filled={tab !== "routes"}
-                onClick={() => setTab("routes")}
+                onClick={() => handleTabChange("routes")}
                 icon={<LucideRoute size={18} />}
               />
             </div>
@@ -373,14 +404,14 @@ export default function OperatorPage() {
             {/* Card */}
             <div className="w-full h-full">
               <Card
-                title={tab === "points" ? "ポイント一覧" : "ルート一覧"}
+                title={tab === "points" ? "ポイント一覧" : "今日のルート一覧"}
                 description={
                   tab === "points"
                     ? "福富町内の乗降ポイント管理"
-                    : "運行ルートの管理"
+                    : `${todayString()} の運行ルート（${todayRouteCount}件）`
                 }
                 operation={
-                  tab === "points" && (
+                  tab === "points" ? (
                     <div className="flex gap-2">
                       <Button
                         type="button"
@@ -401,6 +432,18 @@ export default function OperatorPage() {
                         icon={<LucidePlus />}
                       />
                     </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      filled={true}
+                      onClick={fetchRoutes}
+                      icon={
+                        <LucideRefreshCw
+                          size={18}
+                          className={isLoadingRoutes ? "animate-spin" : ""}
+                        />
+                      }
+                    />
                   )
                 }
               >
@@ -415,13 +458,14 @@ export default function OperatorPage() {
                     error={pointsError}
                   />
                 ) : (
-                  <div className="py-12 text-center text-gray-500">
-                    <LucideRoute
-                      size={32}
-                      className="mx-auto mb-3 opacity-60"
-                    />
-                    <p className="text-sm">ルート管理機能は準備中です</p>
-                  </div>
+                  <RouteList
+                    routes={routes}
+                    selectedRouteId={selectedRouteId}
+                    onRouteSelect={handleRouteSelect}
+                    isLoading={isLoadingRoutes}
+                    error={routesError}
+                    showOperatorLink
+                  />
                 )}
               </Card>
             </div>

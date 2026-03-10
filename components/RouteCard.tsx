@@ -5,6 +5,7 @@ import {
   LucideClock,
   LucideRoute,
   LucideArrowRight,
+  LucideSettings,
 } from "lucide-react";
 import type { Route } from "@/types/api.routes.types";
 
@@ -12,6 +13,7 @@ interface RouteCardProps {
   route: Route;
   isSelected: boolean;
   onClick: () => void;
+  showOperatorLink?: boolean;
 }
 
 // Get status label
@@ -50,6 +52,7 @@ export default function RouteCard({
   route,
   isSelected,
   onClick,
+  showOperatorLink = false,
 }: RouteCardProps) {
   return (
     <button
@@ -130,19 +133,35 @@ export default function RouteCard({
           </div>
         </div>
 
-        {/* Detail link button */}
-        <Link
-          href={`/routes?id=${route.id}`}
-          onClick={(e) => e.stopPropagation()}
-          className="
-            flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium
-            bg-primary/10 text-primary hover:bg-primary/20 transition-colors
-            w-fit
-          "
-        >
-          詳細を表示
-          <LucideArrowRight size={16} />
-        </Link>
+        {/* Detail link buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link
+            href={`/routes?id=${route.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="
+              flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium
+              bg-primary/10 text-primary hover:bg-primary/20 transition-colors
+              w-fit
+            "
+          >
+            詳細を表示
+            <LucideArrowRight size={16} />
+          </Link>
+          {showOperatorLink && (
+            <Link
+              href={`/operator/routes/${route.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="
+                flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium
+                bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors
+                w-fit
+              "
+            >
+              <LucideSettings size={15} />
+              管理
+            </Link>
+          )}
+        </div>
       </div>
     </button>
   );
