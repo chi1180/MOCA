@@ -83,6 +83,7 @@ export async function generateRouteWithOSRM(
         latitude: point.latitude,
         longitude: point.longitude,
         type: routeStopType,
+        ability: point.ability,
         reservation_id: null,
         scheduled_arrival: arrivalTime.toISOString(),
         scheduled_departure: departureTime.toISOString(),
@@ -194,6 +195,7 @@ export function generateDummyRouteData(
       longitude: point.longitude,
       type: routeStopType,
       reservation_id: null,
+      ability: point.ability,
       scheduled_arrival: arrivalTime.toISOString(),
       scheduled_departure: departureTime.toISOString(),
     });

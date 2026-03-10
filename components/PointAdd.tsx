@@ -7,6 +7,19 @@ import type { PointAddProps } from "@/types/components.point_add.types";
 import type { FukutomiMapRef } from "@/types/components.map.types";
 import Button from "./Button";
 import TagInput from "./TagInput";
+import type { Point } from "@/types/api.points.types";
+
+const EMPTY_FORM: Point = {
+  ability: "get_on_off",
+  address: "",
+  created_at: null,
+  id: "",
+  latitude: 0,
+  longitude: 0,
+  name: "",
+  tags: [],
+  type: "traveling",
+};
 
 export default function PointAdd({
   onSubmit,
@@ -30,13 +43,7 @@ export default function PointAdd({
   const [markerPosition, setMarkerPosition] = useState<[number, number] | null>(
     null,
   );
-  const [formData, setFormData] = useState({
-    name: "",
-    address: "",
-    ability: "get_on_off",
-    type: "traveling",
-    tags: [] as string[],
-  });
+  const [formData, setFormData] = useState<Point>(EMPTY_FORM);
 
   const [isMapReady, setIsMapReady] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -48,22 +55,20 @@ export default function PointAdd({
   useEffect(() => {
     if (isOpen && isEditMode && editPoint) {
       setFormData({
-        name: editPoint.name,
-        address: editPoint.address ?? "",
         ability: editPoint.ability,
+        address: editPoint.address ?? "",
+        created_at: editPoint.created_at ?? null,
+        id: editPoint.id,
+        latitude: editPoint.latitude,
+        longitude: editPoint.longitude,
+        name: editPoint.name,
         type: editPoint.type,
         tags: editPoint.tags,
       });
       setMarkerPosition([editPoint.latitude, editPoint.longitude]);
     } else if (isOpen && !isEditMode) {
       // Reset form for create mode
-      setFormData({
-        name: "",
-        address: "",
-        ability: "get_on_off",
-        type: "traveling",
-        tags: [],
-      });
+      setFormData(EMPTY_FORM);
       setMarkerPosition(null);
     }
   }, [isOpen, isEditMode, editPoint]);
@@ -134,14 +139,16 @@ export default function PointAdd({
     if (isSubmitting) return;
 
     const data = {
-      name: formData.name,
+      ability: formData.ability,
       address: formData.address,
+      created_at: formData.created_at,
+      id: formData.id,
       latitude: markerPosition?.[0] ?? 0,
       longitude: markerPosition?.[1] ?? 0,
-      ability: formData.ability,
-      type: formData.type,
+      name: formData.name,
       tags: formData.tags,
-    };
+      type: formData.type,
+    } as Point;
 
     // Client-side validation
     if (!data.name || !data.address) {
@@ -205,13 +212,7 @@ export default function PointAdd({
       if (formRef.current) {
         formRef.current.reset();
       }
-      setFormData({
-        name: "",
-        address: "",
-        ability: "get_on_off",
-        type: "traveling",
-        tags: [],
-      });
+      setFormData(EMPTY_FORM);
       setMarkerPosition(null);
 
       if (onSubmit) {
@@ -307,6 +308,12 @@ export default function PointAdd({
 
       {/* Form */}
       <form ref={formRef} className="space-y-4" onSubmit={handleSubmit}>
+        {/* Hidden fields */}
+        <input
+          type="hidden"
+          name="created_at"
+          value={formData.created_at ?? ""}
+        />
         {/* Point name */}
         <div>
           <label className={Styles.label} htmlFor={ElementIDs.name}>
@@ -338,7 +345,7 @@ export default function PointAdd({
             required
             className={Styles.input}
             disabled={isSubmitting}
-            value={formData.address}
+            value={formData.address ?? ""}
             onChange={handleInputChange}
           />
         </div>

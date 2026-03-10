@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Card from "./Card";
+import BookingForm from "./BookingForm";
 import RouteList from "./RouteList";
 import dynamic from "next/dynamic";
 import { LucideMap } from "lucide-react";
@@ -78,35 +79,71 @@ export default function Booking() {
   };
 
   return (
-    <>
-      <div className="w-2/3 aspect-square">
+    <div className="flex gap-6 w-full h-full min-h-0">
+      {/* 左：マップ（高さいっぱいに広がる） */}
+      <div className="flex-1 min-w-0 min-h-0">
         <Card
           title="福富町マップ"
-          description="ボタンを押して、地図上でポイントを選択できます"
+          description="運行ルートと停留所を地図で確認できます"
           icon={<LucideMap />}
         >
-          <FukutomiMap ref={mapRef} selectedRoute={selectedRoute} />
+          <div className="rounded-md overflow-hidden h-full">
+            <FukutomiMap ref={mapRef} selectedRoute={selectedRoute} />
+          </div>
         </Card>
       </div>
 
-      <div className="w-1/3 flex flex-col gap-8">
-        <div className="w-full">
+      {/* 右：操作パネル（内部スクロール） */}
+      <div className="flex-1 min-w-0 h-full flex gap-2 overflow-hidden">
+        {/* STEP 1：ルート選択 */}
+        <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
+          <div className="flex items-center gap-2 mb-2 px-1">
+            <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white text-xs font-bold">
+              1
+            </span>
+            <span className="text-sm font-semibold text-gray-600">
+              運行ルートを選択
+            </span>
+          </div>
           <Card title="今日の運行ルート" description="利用するルートを選択">
-            <RouteList
-              routes={routes}
-              selectedRouteId={selectedRouteId}
-              onRouteSelect={handleRouteSelect}
-              isLoading={isLoading}
-              error={error}
-            />
+            <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
+              <RouteList
+                routes={routes}
+                selectedRouteId={selectedRouteId}
+                onRouteSelect={handleRouteSelect}
+                isLoading={isLoading}
+                error={error}
+              />
+            </div>
           </Card>
         </div>
-        <div className="w-full">
+
+        {/* STEP 2：予約フォーム */}
+        <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
+          <div className="flex items-center gap-2 mb-2 px-1">
+            <span
+              className={`flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold
+ transition-colors ${
+   selectedRoute ? "bg-primary text-white" : "bg-gray-200 text-gray-400"
+ }`}
+            >
+              2
+            </span>
+            <span
+              className={`text-sm font-semibold transition-colors ${
+                selectedRoute ? "text-gray-600" : "text-gray-400"
+              }`}
+            >
+              乗車予約を入力
+            </span>
+          </div>
           <Card title="乗車予約" description="乗降ポイントと希望時刻を入力">
-            <div>Card Content</div>
+            <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
+              <BookingForm selectedRoute={selectedRoute} />
+            </div>
           </Card>
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -15,6 +15,7 @@ interface RouteStop {
   latitude: number;
   longitude: number;
   type: RouteStopType;
+  ability: Point["ability"];
   reservation_id: string | null;
   scheduled_arrival: string; // ISO 8601形式
   scheduled_departure: string; // ISO 8601形式

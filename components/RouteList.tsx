@@ -69,7 +69,7 @@ export default function RouteList({
   return (
     <div
       ref={containerRef}
-      className="flex flex-col gap-3 max-h-100 overflow-y-auto pr-2"
+      className="flex flex-col gap-3 max-h-full overflow-y-auto pr-2"
     >
       {routes.map((route) => (
         <div

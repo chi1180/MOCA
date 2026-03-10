@@ -8,7 +8,7 @@ export default function Card({
   operation,
 }: CardProps) {
   return (
-    <div className="w-full h-full p-6 flex flex-col gap-4 bg-white rounded-lg shadow border border-gray-200">
+    <div className="w-full h-full min-h-0 p-6 flex flex-col gap-4 bg-white rounded-lg shadow border border-gray-200">
       {/* HEADER */}
       <div className="w-full flex items-start justify-between">
         <div className="w-full flex flex-col gap-1">
