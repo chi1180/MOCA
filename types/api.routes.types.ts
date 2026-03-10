@@ -1,11 +1,6 @@
 import type { Point } from "./api.points.types";
 
 /**
- * ルート内の停車種別
- */
-type RouteStopType = "pickup" | "dropoff";
-
-/**
  * ルート内の停車地点
  */
 interface RouteStop {
@@ -14,7 +9,6 @@ interface RouteStop {
   point_name: string;
   latitude: number;
   longitude: number;
-  type: RouteStopType;
   ability: Point["ability"];
   reservation_id: string | null;
   scheduled_arrival: string; // ISO 8601形式
@@ -101,7 +95,6 @@ interface Route {
 
 export type {
   Point,
-  RouteStopType,
   RouteStop,
   RouteData,
   Route,

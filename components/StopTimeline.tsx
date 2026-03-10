@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { LucideLoader2, LucideMapPinOff } from "lucide-react";
-import type { RouteStop, RouteStopType } from "@/types/api.routes.types";
+import type { RouteStop } from "@/types/api.routes.types";
 
 interface StopTimelineProps {
   stops: RouteStop[];
@@ -20,36 +20,38 @@ function formatTime(dateString: string): string {
   });
 }
 
-function getStopTypeLabel(type: RouteStopType): string {
-  switch (type) {
-    case "pickup":
+type StopAbility = "get_on" | "get_off" | "get_on_off";
+
+function getAbilityLabel(ability: StopAbility): string {
+  switch (ability) {
+    case "get_on":
       return "乗車";
-    case "dropoff":
+    case "get_off":
       return "降車";
-    default:
-      return type;
+    case "get_on_off":
+      return "乗降";
   }
 }
 
-function getStopTypeColor(type: RouteStopType): string {
-  switch (type) {
-    case "pickup":
+function getAbilityColor(ability: StopAbility): string {
+  switch (ability) {
+    case "get_on":
       return "border-blue-400 bg-blue-50";
-    case "dropoff":
+    case "get_off":
       return "border-orange-400 bg-orange-50";
-    default:
-      return "border-gray-400 bg-gray-50";
+    case "get_on_off":
+      return "border-green-400 bg-green-50";
   }
 }
 
-function getStopTypeDotsColor(type: RouteStopType): string {
-  switch (type) {
-    case "pickup":
+function getAbilityDotsColor(ability: StopAbility): string {
+  switch (ability) {
+    case "get_on":
       return "bg-blue-500";
-    case "dropoff":
+    case "get_off":
       return "bg-orange-500";
-    default:
-      return "bg-gray-500";
+    case "get_on_off":
+      return "bg-green-500";
   }
 }
 
@@ -132,8 +134,8 @@ export default function StopTimeline({
                   absolute top-4 w-4 h-4 rounded-full border-2 z-10
                   ${
                     isSelected
-                      ? `${getStopTypeDotsColor(stop.type)} border-white ring-2 ring-offset-2 ring-primary`
-                      : `${getStopTypeDotsColor(stop.type)} border-white`
+                      ? `${getAbilityDotsColor(stop.ability)} border-white ring-2 ring-offset-2 ring-primary`
+                      : `${getAbilityDotsColor(stop.ability)} border-white`
                   }
                 `}
               />
@@ -154,7 +156,7 @@ export default function StopTimeline({
               <div
                 className={`
                   p-3 rounded-lg border-l-4 transition-all
-                  ${getStopTypeColor(stop.type)}
+                  ${getAbilityColor(stop.ability)}
                   ${isSelected ? "ring-2 ring-primary shadow-md" : ""}
                 `}
               >
@@ -166,7 +168,7 @@ export default function StopTimeline({
                     </h4>
                     <div className="flex gap-2 mt-1">
                       <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-primary text-white">
-                        {getStopTypeLabel(stop.type)}
+                        {getAbilityLabel(stop.ability)}
                       </span>
                       <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-gray-200 text-gray-800">
                         {index + 1}番目

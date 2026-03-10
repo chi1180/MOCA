@@ -71,17 +71,12 @@ export async function generateRouteWithOSRM(
         );
       }
 
-      // ability で RouteStopType を決定（get_off のみ降車専用、それ以外は乗車可能）
-      const routeStopType: "pickup" | "dropoff" =
-        point.ability === "get_off" ? "dropoff" : "pickup";
-
       return {
         order: index + 1,
         point_id: point.id,
         point_name: point.name,
         latitude: point.latitude,
         longitude: point.longitude,
-        type: routeStopType,
         ability: point.ability,
         reservation_id: null,
         scheduled_arrival: arrivalTime.toISOString(),
@@ -182,19 +177,14 @@ export function generateDummyRouteData(
       );
     }
 
-    // ability で RouteStopType を決定（get_off のみ降車専用、それ以外は乗車可能）
-    const routeStopType: "pickup" | "dropoff" =
-      point.ability === "get_off" ? "dropoff" : "pickup";
-
     routeStops.push({
       order: i + 1,
       point_id: point.id,
       point_name: point.name,
       latitude: point.latitude,
       longitude: point.longitude,
-      type: routeStopType,
-      reservation_id: null,
       ability: point.ability,
+      reservation_id: null,
       scheduled_arrival: arrivalTime.toISOString(),
       scheduled_departure: departureTime.toISOString(),
     });

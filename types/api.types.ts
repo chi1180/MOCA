@@ -153,7 +153,7 @@ export const routeStopSchema = z.object({
   point_name: z.string(),
   latitude: z.number(),
   longitude: z.number(),
-  type: z.enum(["pickup", "dropoff"]),
+  ability: z.enum(["get_on", "get_off", "get_on_off"]),
   reservation_id: z.string().uuid().nullable(),
   scheduled_arrival: z.string().datetime({ offset: true }),
   scheduled_departure: z.string().datetime({ offset: true }),

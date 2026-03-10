@@ -319,12 +319,18 @@ const ExpandableRouteCard = forwardRef<
                           <div className="flex gap-2 mt-1">
                             <span
                               className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                point.type === "pickup"
+                                point.ability === "get_on"
                                   ? "bg-green-100 text-green-800"
-                                  : "bg-red-100 text-red-800"
+                                  : point.ability === "get_off"
+                                    ? "bg-red-100 text-red-800"
+                                    : "bg-blue-100 text-blue-800"
                               }`}
                             >
-                              {point.type === "pickup" ? "乗車" : "下車"}
+                              {point.ability === "get_on"
+                                ? "乗車のみ"
+                                : point.ability === "get_off"
+                                  ? "降車のみ"
+                                  : "乗降可"}
                             </span>
                           </div>
                           <div className="text-xs text-gray-600 space-y-0.5 mr-2">

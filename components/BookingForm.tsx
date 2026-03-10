@@ -75,11 +75,17 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
   const selectedPickup = stops.find((s) => s.point_id === form.pickupStopId);
   const selectedDropoff = stops.find((s) => s.point_id === form.dropoffStopId);
 
+  // ability から乗車可能か・降車可能かを判定するヘルパー
+  const canPickup = (stop: RouteStop) =>
+    stop.ability === "get_on" || stop.ability === "get_on_off";
+  const canDropoff = (stop: RouteStop) =>
+    stop.ability === "get_off" || stop.ability === "get_on_off";
+
   // 停留所クリック時の選択ロジック
   const handleStopClick = (stop: RouteStop) => {
-    // 乗車地未選択 → 乗車地を選択（pickupのみ）
+    // 乗車地未選択 → 乗車地を選択（乗車可能な停留所のみ）
     if (!form.pickupStopId) {
-      if (stop.type !== "pickup") return;
+      if (!canPickup(stop)) return;
       setForm((prev) => ({
         ...prev,
         pickupStopId: stop.point_id,
@@ -100,9 +106,9 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
       return;
     }
 
-    // 降車地未選択 → 降車地を選択（dropoffかつ乗車地より後）
+    // 降車地未選択 → 降車地を選択（降車可能かつ乗車地より後）
     if (!form.dropoffStopId) {
-      if (stop.type !== "dropoff") return;
+      if (!canDropoff(stop)) return;
       if (stop.order <= (selectedPickup?.order ?? Infinity)) return;
       setForm((prev) => ({ ...prev, dropoffStopId: stop.point_id }));
       return;
@@ -114,8 +120,8 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
       return;
     }
 
-    // 両方選択済みで別の停留所 → 乗車地から再選択（pickupのみ）
-    if (stop.type === "pickup") {
+    // 両方選択済みで別の停留所 → 乗車地から再選択（乗車可能な停留所のみ）
+    if (canPickup(stop)) {
       setForm((prev) => ({
         ...prev,
         pickupStopId: stop.point_id,
@@ -151,18 +157,18 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
     }
 
     if (!form.pickupStopId) {
-      return stop.type === "pickup" ? "pickup-candidate" : "disabled";
+      return canPickup(stop) ? "pickup-candidate" : "disabled";
     }
 
     if (!form.dropoffStopId) {
-      if (stop.type === "dropoff" && stop.order > (pickupOrder ?? Infinity)) {
+      if (canDropoff(stop) && stop.order > (pickupOrder ?? Infinity)) {
         return "dropoff-candidate";
       }
       return "disabled";
     }
 
-    // 両方選択済み：pickup候補のみクリック可能
-    return stop.type === "pickup" ? "pickup-candidate" : "disabled";
+    // 両方選択済み：乗車可能な停留所のみクリック可能
+    return canPickup(stop) ? "pickup-candidate" : "disabled";
   };
 
   const handleChange = (
@@ -453,9 +459,11 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
                       {stop.point_name}
                     </span>
                     <span className="text-xs text-gray-400">
-                      {stop.type === "pickup"
-                        ? `${formatTime(stop.scheduled_departure)} 発`
-                        : `${formatTime(stop.scheduled_arrival)} 着`}
+                      {stop.ability === "get_on_off"
+                        ? `${formatTime(stop.scheduled_arrival)} 着 / ${formatTime(stop.scheduled_departure)} 発`
+                        : stop.ability === "get_on"
+                          ? `${formatTime(stop.scheduled_departure)} 発`
+                          : `${formatTime(stop.scheduled_arrival)} 着`}
                     </span>
                   </div>
 

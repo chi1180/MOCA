@@ -180,31 +180,37 @@ function RouteStops({
     return null;
   }
 
-  // Create color icons for different stop types
-  const getStopIcon = (stopType: string) => {
+  // ability に応じたマーカーアイコンを返す
+  // get_on_off（乗降両可）→ 青、get_on（乗車のみ）→ 緑、get_off（降車のみ）→ 赤
+  const getStopIcon = (ability: "get_on" | "get_off" | "get_on_off") => {
     const shadowUrl =
       "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png";
+    const colorMap = {
+      get_on_off: "blue",
+      get_on: "green",
+      get_off: "red",
+    };
+    const color = colorMap[ability];
+    return L.icon({
+      iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${color}.png`,
+      shadowUrl,
+      iconSize: [25, 41],
+      iconAnchor: [12, 41],
+      popupAnchor: [1, -34],
+    });
+  };
 
-    // Different colors for pickup and dropoff
-    if (stopType === "pickup") {
-      return L.icon({
-        iconUrl:
-          "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png",
-        shadowUrl,
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-      });
-    } else {
-      // dropoff
-      return L.icon({
-        iconUrl:
-          "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png",
-        shadowUrl,
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-      });
+  // ability のラベルとバッジ色を返す
+  const getAbilityBadge = (
+    ability: "get_on" | "get_off" | "get_on_off",
+  ): { label: string; cls: string } => {
+    switch (ability) {
+      case "get_on":
+        return { label: "乗車のみ", cls: "bg-green-100 text-green-800" };
+      case "get_off":
+        return { label: "降車のみ", cls: "bg-red-100 text-red-800" };
+      case "get_on_off":
+        return { label: "乗降可", cls: "bg-blue-100 text-blue-800" };
     }
   };
 
@@ -214,7 +220,7 @@ function RouteStops({
         <Marker
           key={`${stop.point_id}-${index.toString()}`}
           position={[stop.latitude, stop.longitude]}
-          icon={getStopIcon(stop.type)}
+          icon={getStopIcon(stop.ability)}
           ref={(markerRef) => {
             if (markerRef && stopMarkerRefs) {
               stopMarkerRefs.current.set(stop.point_id, markerRef);
@@ -226,16 +232,9 @@ function RouteStops({
               <h3 className="font-bold text-base mb-1">{stop.point_name}</h3>
               <div className="flex items-center gap-2 text-xs mb-2">
                 <span
-                  className={`
-                    px-2 py-0.5 rounded-full font-medium
-                    ${
-                      stop.type === "pickup"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-red-100 text-red-800"
-                    }
-                  `}
+                  className={`px-2 py-0.5 rounded-full font-medium ${getAbilityBadge(stop.ability).cls}`}
                 >
-                  {stop.type === "pickup" ? "乗車" : "下車"}
+                  {getAbilityBadge(stop.ability).label}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-medium">
                   停車順: {stop.order}
