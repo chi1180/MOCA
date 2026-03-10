@@ -37,34 +37,6 @@ function getAbilityColor(ability: string): string {
   }
 }
 
-// Get label for type
-function getTypeLabel(type: string): string {
-  switch (type) {
-    case "departure":
-      return "出発地";
-    case "arrival":
-      return "到着地";
-    case "traveling":
-      return "経由地";
-    default:
-      return type;
-  }
-}
-
-// Get color for type
-function getTypeColor(type: string): string {
-  switch (type) {
-    case "departure":
-      return "bg-purple-100 text-purple-800";
-    case "arrival":
-      return "bg-pink-100 text-pink-800";
-    case "traveling":
-      return "bg-cyan-100 text-cyan-800";
-    default:
-      return "bg-gray-100 text-gray-800";
-  }
-}
-
 export default function PointCard({
   point,
   isSelected,
@@ -122,14 +94,6 @@ export default function PointCard({
               `}
             >
               {getAbilityLabel(point.ability)}
-            </span>
-            <span
-              className={`
-                text-xs px-2 py-0.5 rounded-full font-medium shrink-0
-                ${getTypeColor(point.type)}
-              `}
-            >
-              {getTypeLabel(point.type)}
             </span>
           </div>
 

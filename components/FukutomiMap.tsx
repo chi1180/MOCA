@@ -285,20 +285,6 @@ function getAbilityLabel(ability: string): string {
   }
 }
 
-// Get type label for popup
-function getTypeLabel(type: string): string {
-  switch (type) {
-    case "departure":
-      return "出発地";
-    case "arrival":
-      return "到着地";
-    case "traveling":
-      return "経由地";
-    default:
-      return type;
-  }
-}
-
 const FukutomiMap = forwardRef<FukutomiMapRef, FukutomiMapProps>(
   function FukutomiMap(
     {
@@ -418,9 +404,6 @@ const FukutomiMap = forwardRef<FukutomiMapRef, FukutomiMapProps>(
                   <div className="flex items-center gap-2 text-xs mb-2">
                     <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-medium">
                       {getAbilityLabel(point.ability)}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-medium">
-                      {getTypeLabel(point.type)}
                     </span>
                   </div>
                   {point.tags.length > 0 && (

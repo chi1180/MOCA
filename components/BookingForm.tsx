@@ -453,7 +453,7 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
                       {stop.point_name}
                     </span>
                     <span className="text-xs text-gray-400">
-                      {stop.ability === "pickup"
+                      {stop.type === "pickup"
                         ? `${formatTime(stop.scheduled_departure)} 発`
                         : `${formatTime(stop.scheduled_arrival)} 着`}
                     </span>

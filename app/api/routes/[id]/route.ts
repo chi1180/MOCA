@@ -144,9 +144,7 @@ async function enrichRouteDataWithOSRM(route: Route): Promise<Route> {
     name: stop.point_name,
     latitude: stop.latitude,
     longitude: stop.longitude,
-    type:
-      stop.type === "pickup" ? ("departure" as const) : ("traveling" as const),
-    ability: "get_on_off" as const,
+    ability: stop.ability,
     address: null,
     created_at: null,
     tags: [],

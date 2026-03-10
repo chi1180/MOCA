@@ -4,7 +4,6 @@ import type {
   Point,
   RouteData,
   RouteStop,
-  RouteStopType,
 } from "@/types/api.routes.types";
 import type { OSRMResponse } from "@/types/lib.osrm.types";
 
@@ -72,9 +71,9 @@ export async function generateRouteWithOSRM(
         );
       }
 
-      // PointType("departure"|"arrival"|"traveling") を RouteStopType("pickup"|"dropoff") にマッピング
-      const routeStopType: RouteStopType =
-        point.type === "departure" ? "pickup" : "dropoff";
+      // ability で RouteStopType を決定（get_off のみ降車専用、それ以外は乗車可能）
+      const routeStopType: "pickup" | "dropoff" =
+        point.ability === "get_off" ? "dropoff" : "pickup";
 
       return {
         order: index + 1,
@@ -183,9 +182,9 @@ export function generateDummyRouteData(
       );
     }
 
-    // PointType("departure"|"arrival"|"traveling") を RouteStopType("pickup"|"dropoff") にマッピング
-    const routeStopType: RouteStopType =
-      point.type === "departure" ? "pickup" : "dropoff";
+    // ability で RouteStopType を決定（get_off のみ降車専用、それ以外は乗車可能）
+    const routeStopType: "pickup" | "dropoff" =
+      point.ability === "get_off" ? "dropoff" : "pickup";
 
     routeStops.push({
       order: i + 1,

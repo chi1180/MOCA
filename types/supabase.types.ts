@@ -70,7 +70,6 @@ export type Database = {
           longitude: number
           name: string
           tags: string[]
-          type: string
         }
         Insert: {
           ability?: string
@@ -81,7 +80,6 @@ export type Database = {
           longitude: number
           name: string
           tags?: string[]
-          type?: string
         }
         Update: {
           ability?: string
@@ -92,7 +90,6 @@ export type Database = {
           longitude?: number
           name?: string
           tags?: string[]
-          type?: string
         }
         Relationships: []
       }

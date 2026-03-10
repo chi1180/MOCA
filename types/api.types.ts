@@ -37,9 +37,8 @@ export type ReservationStatus =
   | "completed"
   | "cancelled";
 export type RouteStatus = "planned" | "in_progress" | "completed" | "cancelled";
-// PointAbility and PointType are defined in api.points.types.ts
+// PointAbility is defined in api.points.types.ts
 export type PointAbility = "get_on" | "get_off" | "get_on_off";
-export type PointType = "departure" | "arrival" | "traveling";
 
 // =============================================
 // JSONB Types for Route and Prediction data
@@ -117,10 +116,6 @@ export const pointCreateSchema = z.object({
     .enum(["get_on", "get_off", "get_on_off"])
     .optional()
     .default("get_on_off"),
-  type: z
-    .enum(["departure", "arrival", "traveling"])
-    .optional()
-    .default("traveling"),
   tags: z.array(z.string()).optional().default([]),
 });
 

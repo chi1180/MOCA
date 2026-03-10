@@ -18,7 +18,6 @@ const EMPTY_FORM: Point = {
   longitude: 0,
   name: "",
   tags: [],
-  type: "traveling",
 };
 
 export default function PointAdd({
@@ -36,7 +35,6 @@ export default function PointAdd({
     latitude: useId(),
     longitude: useId(),
     ability: useId(),
-    type: useId(),
     tags: useId(),
   };
 
@@ -62,7 +60,6 @@ export default function PointAdd({
         latitude: editPoint.latitude,
         longitude: editPoint.longitude,
         name: editPoint.name,
-        type: editPoint.type,
         tags: editPoint.tags,
       });
       setMarkerPosition([editPoint.latitude, editPoint.longitude]);
@@ -147,7 +144,6 @@ export default function PointAdd({
       longitude: markerPosition?.[1] ?? 0,
       name: formData.name,
       tags: formData.tags,
-      type: formData.type,
     } as Point;
 
     // Client-side validation
@@ -254,19 +250,6 @@ export default function PointAdd({
         return "下車のみ";
       default:
         return ability;
-    }
-  };
-
-  const getTypeLabel = (type: string): string => {
-    switch (type) {
-      case "departure":
-        return "出発地";
-      case "arrival":
-        return "到着地";
-      case "traveling":
-        return "経由地";
-      default:
-        return type;
     }
   };
 
@@ -408,26 +391,6 @@ export default function PointAdd({
             <option value="get_on_off">{getAbilityLabel("get_on_off")}</option>
             <option value="get_on">{getAbilityLabel("get_on")}</option>
             <option value="get_off">{getAbilityLabel("get_off")}</option>
-          </select>
-        </div>
-
-        {/* Type */}
-        <div>
-          <label className={Styles.label} htmlFor={ElementIDs.type}>
-            ポイントタイプ {Required}
-          </label>
-          <select
-            id={ElementIDs.type}
-            name="type"
-            className={Styles.input}
-            required
-            disabled={isSubmitting}
-            value={formData.type}
-            onChange={handleInputChange}
-          >
-            <option value="departure">{getTypeLabel("departure")}</option>
-            <option value="arrival">{getTypeLabel("arrival")}</option>
-            <option value="traveling">{getTypeLabel("traveling")}</option>
           </select>
         </div>
 

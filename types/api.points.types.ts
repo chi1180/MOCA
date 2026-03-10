@@ -15,10 +15,6 @@ export const pointSchema = z.object({
   //   .enum(["get_on_off", "get_on", "get_off"])
   //   .optional()
   //   .default("get_on_off"),
-  // type: z
-  //   .enum(["departure", "arrival", "traveling"])
-  //   .optional()
-  //   .default("traveling"),
   // tags: z.array(z.string()).optional().default([]),
   ability: z.enum(["get_on_off", "get_on", "get_off"]),
   address: z.string().or(z.null()),
@@ -28,7 +24,6 @@ export const pointSchema = z.object({
   longitude: z.number(),
   name: z.string(),
   tags: z.array(z.string()),
-  type: z.enum(["departure", "arrival", "traveling"]),
 });
 
 export type Point = z.infer<typeof pointSchema>;

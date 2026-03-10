@@ -20,7 +20,6 @@ function dbRowToPoint(row: {
   latitude: number;
   longitude: number;
   ability: string;
-  type: string;
   tags: string[];
   created_at: string | null;
 }): Point {
@@ -31,7 +30,6 @@ function dbRowToPoint(row: {
     latitude: row.latitude,
     longitude: row.longitude,
     ability: row.ability as "get_on" | "get_off" | "get_on_off",
-    type: row.type as "departure" | "arrival" | "traveling",
     tags: row.tags ?? [],
     created_at: row.created_at ?? new Date().toISOString(),
   };
@@ -102,7 +100,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return Response.json(response, { status: 400 });
     }
 
-    const { name, address, latitude, longitude, ability, type, tags } =
+    const { name, address, latitude, longitude, ability, tags } =
       validationResult.data;
 
     const { data, error } = await supabase
@@ -113,7 +111,6 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         latitude,
         longitude,
         ability,
-        type,
         tags,
       })
       .eq("id", id)
