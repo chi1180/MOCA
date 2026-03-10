@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
     const pickupPointId = params.get("pickup_point_id");
     const dropoffPointId = params.get("dropoff_point_id");
     const date = params.get("date"); // Filter by date (YYYY-MM-DD)
+    const routeId = params.get("route_id"); // Filter by assigned route ID
 
     // Join with points to get pickup and dropoff point info
     let query = supabase
@@ -48,6 +49,11 @@ export async function GET(request: NextRequest) {
     // Filter by dropoff point if provided
     if (dropoffPointId) {
       query = query.eq("dropoff_stop_id", dropoffPointId);
+    }
+
+    // Filter by assigned route if provided
+    if (routeId) {
+      query = query.eq("assigned_route_id", routeId);
     }
 
     // Filter by date if provided

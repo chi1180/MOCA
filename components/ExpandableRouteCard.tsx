@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, useEffect, forwardRef } from "react";
+import Link from "next/link";
 import {
   LucideBus,
   LucideMapPin,
@@ -11,6 +12,7 @@ import {
   LucideRuler,
   LucideTimer,
   LucideAlertCircle,
+  LucideClipboardList,
 } from "lucide-react";
 import type { Route } from "@/types/api.routes.types";
 import type { FukutomiMapRef } from "@/types/components.map.types";
@@ -382,6 +384,30 @@ const ExpandableRouteCard = forwardRef<
                   >
                     {getStatusLabel(route.status)}
                   </span>
+                </div>
+              </div>
+
+              {/* Reservations link */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="bg-primary p-2 rounded-full">
+                    <LucideClipboardList
+                      size={18}
+                      className="bg-transparent text-white"
+                    />
+                  </div>
+                  <h4 className="text-sm font-semibold text-gray-900">
+                    予約一覧
+                  </h4>
+                </div>
+                <div className="pl-11">
+                  <Link
+                    href={`/reservations?route_id=${route.id}`}
+                    className="inline-flex items-center gap-1.5 text-sm text-primary font-medium hover:underline hover:text-primary/80 transition-colors"
+                  >
+                    <LucideBus size={14} className="shrink-0" />
+                    このルートの予約を確認する →
+                  </Link>
                 </div>
               </div>
             </div>
