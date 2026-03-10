@@ -217,7 +217,7 @@ const ExpandableRouteCard = forwardRef<
         <div className="w-full flex lg:flex-row bg-white">
           {/* Left side - Details panel */}
           <div className="w-full lg:w-2/5 p-4 overflow-y-auto max-h-125 lg:max-h-200 border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col justify-between">
-            <div className="w-full space-y-8">
+            <div className="w-full space-y-8 pb-4">
               {/* Route Date */}
               <div className="space-y-2">
                 <div className="flex items-center gap-2.5">
@@ -289,7 +289,7 @@ const ExpandableRouteCard = forwardRef<
                     停車地点 ({route.route_data.stops.length}箇所)
                   </h4>
                 </div>
-                <div className="space-y-2 max-h-64 overflow-y-auto p-2 pl-11">
+                <div className="space-y-2 overflow-y-auto p-2 pl-11">
                   {route.route_data.stops.map((point, index) => (
                     <button
                       type="button"

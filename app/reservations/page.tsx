@@ -146,9 +146,7 @@ function ReservationsContent() {
         <div className="flex flex-col sm:flex-row gap-3">
           {/* ステータスフィルタ */}
           <div className="flex flex-col gap-1 flex-1">
-            <label className="text-xs text-gray-500 font-medium">
-              ステータス
-            </label>
+            <div className="text-xs text-gray-500 font-medium">ステータス</div>
             <div className="flex flex-wrap gap-1.5">
               {STATUS_OPTIONS.map(({ value, label }) => (
                 <button
@@ -178,10 +176,10 @@ function ReservationsContent() {
 
           {/* 日付フィルタ */}
           <div className="flex flex-col gap-1 sm:w-52">
-            <label className="text-xs text-gray-500 font-medium flex items-center gap-1">
+            <div className="text-xs text-gray-500 font-medium flex items-center gap-1">
               <LucideCalendar size={12} />
               日付で絞り込み
-            </label>
+            </div>
             <div className="flex gap-1.5">
               <input
                 type="date"
