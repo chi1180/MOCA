@@ -228,6 +228,24 @@ export type DemandPredictionUpdateInput = z.infer<
 >;
 
 // =============================================
+// Business Logic Validation Helpers
+// =============================================
+
+/**
+ * Validates reservation logic: ensures pickup stop order is before dropoff stop order.
+ * Returns an error message string if invalid, or null if valid.
+ */
+export function validateReservationLogic(
+  pickupStop: { id: number; order: number },
+  dropoffStop: { id: number; order: number },
+): string | null {
+  if (pickupStop.order >= dropoffStop.order) {
+    return "乗車地は降車地より前の停留所を選択してください";
+  }
+  return null;
+}
+
+// =============================================
 // Specific API Response Types
 // =============================================
 

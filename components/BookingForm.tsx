@@ -21,8 +21,8 @@ interface FormState {
   passengerName: string;
   passengerPhone: string;
   passengerCount: number;
-  pickupStopId: string;
-  dropoffStopId: string;
+  pickupStopId: string | null;
+  dropoffStopId: string | null;
   requestedPickupTime: string;
   notes: string;
 }
@@ -30,32 +30,18 @@ interface FormState {
 interface SubmitState {
   status: "idle" | "loading" | "success" | "error";
   message: string | null;
-}
-
-function formatTime(dateString: string): string {
-  const date = new Date(dateString);
-  return date.toLocaleTimeString("ja-JP", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function toLocalDatetimeValue(isoString: string): string {
-  const date = new Date(isoString);
-  const yyyy = date.getFullYear();
-  const MM = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  return `${yyyy}-${MM}-${dd}T${hh}:${mm}`;
+  fieldErrors?: Array<{
+    field: string;
+    message: string;
+  }>;
 }
 
 const INITIAL_FORM: FormState = {
   passengerName: "",
   passengerPhone: "",
   passengerCount: 1,
-  pickupStopId: "",
-  dropoffStopId: "",
+  pickupStopId: null,
+  dropoffStopId: null,
   requestedPickupTime: "",
   notes: "",
 };
@@ -67,108 +53,102 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
     message: null,
   });
 
-  // order順にソートした全停留所
-  const stops: RouteStop[] = [...(selectedRoute?.route_data?.stops ?? [])].sort(
-    (a, b) => a.order - b.order,
-  );
+  // All stops sorted by order
+  const stops = selectedRoute?.route_data?.stops ?? [];
 
   const selectedPickup = stops.find((s) => s.point_id === form.pickupStopId);
   const selectedDropoff = stops.find((s) => s.point_id === form.dropoffStopId);
 
-  // ability から乗車可能か・降車可能かを判定するヘルパー
-  const canPickup = (stop: RouteStop) =>
-    stop.ability === "get_on" || stop.ability === "get_on_off";
-  const canDropoff = (stop: RouteStop) =>
-    stop.ability === "get_off" || stop.ability === "get_on_off";
-
-  // 停留所クリック時の選択ロジック
   const handleStopClick = (stop: RouteStop) => {
-    // 乗車地未選択 → 乗車地を選択（乗車可能な停留所のみ）
+    // If pickup stop is not yet selected, select it
     if (!form.pickupStopId) {
-      if (!canPickup(stop)) return;
       setForm((prev) => ({
         ...prev,
         pickupStopId: stop.point_id,
-        dropoffStopId: "",
-        requestedPickupTime: toLocalDatetimeValue(stop.scheduled_departure),
-      }));
-      return;
-    }
-
-    // 乗車地と同じ停留所をクリック → リセット
-    if (stop.point_id === form.pickupStopId) {
-      setForm((prev) => ({
-        ...prev,
-        pickupStopId: "",
-        dropoffStopId: "",
+        // Clear dropoff if it is before or equal to the new pickup stop
+        dropoffStopId:
+          prev.dropoffStopId !== null &&
+          (stops.find((s) => s.point_id === prev.dropoffStopId)?.order ?? -1) >
+            stop.order
+            ? prev.dropoffStopId
+            : null,
         requestedPickupTime: "",
       }));
       return;
     }
 
-    // 降車地未選択 → 降車地を選択（降車可能かつ乗車地より後）
-    if (!form.dropoffStopId) {
-      if (!canDropoff(stop)) return;
-      if (stop.order <= (selectedPickup?.order ?? Infinity)) return;
-      setForm((prev) => ({ ...prev, dropoffStopId: stop.point_id }));
+    // If pickup is selected and dropoff is not, select dropoff
+    if (form.pickupStopId && !form.dropoffStopId) {
+      setForm((prev) => ({
+        ...prev,
+        dropoffStopId: stop.point_id,
+      }));
       return;
     }
 
-    // 降車地と同じ停留所をクリック → 降車地のみリセット
-    if (stop.point_id === form.dropoffStopId) {
-      setForm((prev) => ({ ...prev, dropoffStopId: "" }));
-      return;
-    }
+    // If both are selected
+    if (form.pickupStopId && form.dropoffStopId) {
+      // If the same stop as pickup is clicked, deselect both
+      if (stop.point_id === form.pickupStopId) {
+        setForm((prev) => ({
+          ...prev,
+          pickupStopId: null,
+          dropoffStopId: null,
+          requestedPickupTime: "",
+        }));
+        return;
+      }
 
-    // 両方選択済みで別の停留所 → 乗車地から再選択（乗車可能な停留所のみ）
-    if (canPickup(stop)) {
+      // If the same stop as dropoff is clicked, deselect dropoff
+      if (stop.point_id === form.dropoffStopId) {
+        setForm((prev) => ({
+          ...prev,
+          dropoffStopId: null,
+        }));
+        return;
+      }
+
+      // Otherwise, select the new pickup stop and clear dropoff
       setForm((prev) => ({
         ...prev,
         pickupStopId: stop.point_id,
-        dropoffStopId: "",
-        requestedPickupTime: toLocalDatetimeValue(stop.scheduled_departure),
+        dropoffStopId: null,
+        requestedPickupTime: "",
       }));
     }
   };
 
-  // 各停留所の表示状態
   type StopState =
     | "pickup-selected"
     | "dropoff-selected"
-    | "in-range"
     | "pickup-candidate"
     | "dropoff-candidate"
-    | "disabled";
+    | "in-range"
+    | "unavailable";
 
   const getStopState = (stop: RouteStop): StopState => {
     if (stop.point_id === form.pickupStopId) return "pickup-selected";
     if (stop.point_id === form.dropoffStopId) return "dropoff-selected";
 
-    const pickupOrder = selectedPickup?.order ?? null;
-    const dropoffOrder = selectedDropoff?.order ?? null;
+    if (!form.pickupStopId) return "pickup-candidate";
 
+    if (form.pickupStopId && !form.dropoffStopId) {
+      if (selectedPickup && stop.order > selectedPickup.order)
+        return "dropoff-candidate";
+      return "unavailable";
+    }
+
+    // Both are selected
     if (
-      pickupOrder !== null &&
-      dropoffOrder !== null &&
-      stop.order > pickupOrder &&
-      stop.order < dropoffOrder
+      selectedPickup &&
+      selectedDropoff &&
+      stop.order > selectedPickup.order &&
+      stop.order < selectedDropoff.order
     ) {
       return "in-range";
     }
 
-    if (!form.pickupStopId) {
-      return canPickup(stop) ? "pickup-candidate" : "disabled";
-    }
-
-    if (!form.dropoffStopId) {
-      if (canDropoff(stop) && stop.order > (pickupOrder ?? Infinity)) {
-        return "dropoff-candidate";
-      }
-      return "disabled";
-    }
-
-    // 両方選択済み：乗車可能な停留所のみクリック可能
-    return canPickup(stop) ? "pickup-candidate" : "disabled";
+    return "unavailable";
   };
 
   const handleChange = (
@@ -183,37 +163,13 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
     }));
   };
 
-  const validate = (): string | null => {
-    if (!form.passengerName.trim()) return "お名前を入力してください";
-    if (!form.passengerPhone.trim()) return "電話番号を入力してください";
-    if (!form.pickupStopId) return "乗車地を選択してください";
-    if (!form.dropoffStopId) return "降車地を選択してください";
-    if (form.pickupStopId === form.dropoffStopId)
-      return "乗車地と降車地は異なる地点を選択してください";
-    const pickupOrder =
-      stops.find((s) => s.point_id === form.pickupStopId)?.order ?? 0;
-    const dropoffOrder =
-      stops.find((s) => s.point_id === form.dropoffStopId)?.order ?? 0;
-    if (dropoffOrder <= pickupOrder)
-      return "降車地は乗車地より後の停留所を選択してください";
-    if (!form.requestedPickupTime) return "希望乗車時刻を入力してください";
-    if (form.passengerCount < 1) return "乗車人数は1名以上です";
-    return null;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    const validationError = validate();
-    if (validationError) {
-      setSubmitState({ status: "error", message: validationError });
-      return;
-    }
 
     setSubmitState({ status: "loading", message: null });
 
     try {
-      // datetime-local の値を ISO 8601 (offset付き) に変換
+      // Convert datetime-local value to ISO 8601
       const pickupTimeISO = new Date(form.requestedPickupTime).toISOString();
 
       const body = {
@@ -236,7 +192,21 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
 
       const data = await response.json();
 
-      if (!response.ok || !data.success) {
+      if (!response.ok) {
+        // Handle server-side validation errors
+        if (data.details && Array.isArray(data.details)) {
+          setSubmitState({
+            status: "error",
+            message: data.error ?? "入力値が不正です",
+            fieldErrors: data.details,
+          });
+          return;
+        }
+
+        throw new Error(data.error ?? "予約の送信に失敗しました");
+      }
+
+      if (!data.success) {
         throw new Error(data.error ?? "予約の送信に失敗しました");
       }
 
@@ -254,7 +224,7 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
     setSubmitState({ status: "idle", message: null });
   };
 
-  // ルート未選択時
+  // When no route is selected
   if (!selectedRoute) {
     return (
       <div className="flex flex-col items-center justify-center py-10 text-gray-400 gap-3">
@@ -266,7 +236,7 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
     );
   }
 
-  // 送信成功
+  // On successful submission
   if (submitState.status === "success") {
     return (
       <div className="flex flex-col items-center justify-center py-10 gap-4 text-center">
@@ -292,9 +262,23 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full">
       {/* エラー表示 */}
       {submitState.status === "error" && submitState.message && (
-        <div className="flex items-start gap-2 p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm">
-          <LucideAlertCircle size={16} className="mt-0.5 shrink-0" />
-          <span>{submitState.message}</span>
+        <div className="flex flex-col gap-2 p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm">
+          <div className="flex items-start gap-2">
+            <LucideAlertCircle size={16} className="mt-0.5 shrink-0" />
+            <span>{submitState.message}</span>
+          </div>
+
+          {/* フィールドごとのエラー表示 */}
+          {submitState.fieldErrors && submitState.fieldErrors.length > 0 && (
+            <ul className="ml-6 list-disc text-xs">
+              {submitState.fieldErrors.map((err) => (
+                <li key={err.field}>
+                  <span className="font-medium">{err.field}:</span>{" "}
+                  {err.message}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -315,7 +299,10 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
           value={form.passengerName}
           onChange={handleChange}
           placeholder="山田 太郎"
-          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
+          required
+          minLength={1}
+          maxLength={100}
+          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition invalid:border-red-500"
         />
       </div>
 
@@ -336,7 +323,37 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
           value={form.passengerPhone}
           onChange={handleChange}
           placeholder="090-0000-0000"
-          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
+          required
+          pattern="[0-9\-]{10,13}"
+          minLength={10}
+          maxLength={13}
+          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition invalid:border-red-500"
+        />
+        <p className="text-xs text-gray-400">
+          例：090-1234-5678 または 09012345678
+        </p>
+      </div>
+
+      {/* 乗車人数 */}
+      <div className="flex flex-col gap-1">
+        <label
+          htmlFor="passengerCount"
+          className="flex items-center gap-1.5 text-sm font-medium text-gray-700"
+        >
+          <LucideUsers size={14} />
+          乗車人数
+          <span className="text-red-500 text-xs">*</span>
+        </label>
+        <input
+          id="passengerCount"
+          type="number"
+          name="passengerCount"
+          value={form.passengerCount}
+          onChange={handleChange}
+          required
+          min={1}
+          max={20}
+          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition invalid:border-red-500"
         />
       </div>
 
@@ -385,107 +402,66 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
                         : state === "dropoff-candidate"
                           ? "hover:bg-orange-50"
                           : "opacity-40",
-                idx !== 0 ? "border-t border-gray-100" : "",
+                idx !== 0 ? "border-t border-gray-200" : "",
               ]
                 .filter(Boolean)
                 .join(" ");
 
-              // 左の縦線（区間表示）
-              // この停留所の「上のライン」= 1つ前の停留所との接続線
-              // 乗車地点(含む) 〜 降車地点(含む) の区間を緑にする
-              const pickupOrder = selectedPickup?.order ?? null;
-              const dropoffOrder = selectedDropoff?.order ?? null;
-              const isInGreenSegment =
-                pickupOrder !== null &&
-                dropoffOrder !== null &&
-                stop.order > pickupOrder &&
-                stop.order <= dropoffOrder;
-              const lineTopCls = isInGreenSegment
-                ? "bg-green-400"
-                : "bg-gray-200";
-
-              // ドット色
               const dotCls =
                 state === "pickup-selected"
-                  ? "bg-blue-500 ring-2 ring-blue-300"
+                  ? "bg-blue-500"
                   : state === "dropoff-selected"
-                    ? "bg-orange-500 ring-2 ring-orange-300"
+                    ? "bg-orange-500"
                     : state === "in-range"
                       ? "bg-green-400"
-                      : state === "pickup-candidate"
-                        ? "bg-blue-200"
-                        : state === "dropoff-candidate"
-                          ? "bg-orange-200"
-                          : "bg-gray-300";
+                      : state === "pickup-candidate" ||
+                          state === "dropoff-candidate"
+                        ? "bg-gray-300"
+                        : "bg-gray-200";
+
+              const label =
+                state === "pickup-selected"
+                  ? "乗車"
+                  : state === "dropoff-selected"
+                    ? "降車"
+                    : null;
 
               return (
                 <button
                   key={stop.point_id}
                   type="button"
                   className={containerCls}
-                  onClick={() => handleStopClick(stop)}
+                  onClick={() => isClickable && handleStopClick(stop)}
                   disabled={!isClickable}
-                  aria-label={`${stop.point_name} ${state === "pickup-selected" ? "（乗車地点）" : state === "dropoff-selected" ? "（降車地点）" : ""}`}
                 >
-                  {/* 縦ライン + ドット */}
-                  <div className="flex flex-col items-center self-stretch w-4 shrink-0">
-                    {/* 上ライン */}
-                    <div
-                      className={`w-0.5 flex-1 ${idx === 0 ? "opacity-0" : lineTopCls}`}
-                    />
-                    {/* ドット */}
-                    <div
-                      className={`w-3 h-3 rounded-full shrink-0 ${dotCls}`}
-                    />
-                    {/* 下ライン */}
-                    <div
-                      className={`w-0.5 flex-1 ${idx === stops.length - 1 ? "opacity-0" : "bg-gray-200"}`}
-                    />
-                  </div>
+                  {/* 接続線 */}
+                  {idx !== 0 && (
+                    <div className="absolute left-4.5 top-0 w-0.5 h-2.5 bg-gray-200" />
+                  )}
+                  {idx !== stops.length - 1 && (
+                    <div className="absolute left-4.5 bottom-0 w-0.5 h-2.5 bg-gray-200" />
+                  )}
 
-                  {/* 停留所情報 */}
-                  <div className="flex flex-col flex-1 min-w-0">
+                  {/* 停留所ドット */}
+                  <div
+                    className={`w-3 h-3 ml-px rounded-full shrink-0 z-10 ${dotCls}`}
+                  />
+
+                  {/* 停留所名 */}
+                  <span className="flex-1 font-medium text-gray-800">
+                    {stop.point_name}
+                  </span>
+
+                  {/* 乗車/降車ラベル */}
+                  {label && (
                     <span
-                      className={`font-medium truncate ${
+                      className={`text-xs font-semibold px-1.5 py-0.5 rounded ${
                         state === "pickup-selected"
-                          ? "text-blue-700"
-                          : state === "dropoff-selected"
-                            ? "text-orange-700"
-                            : state === "in-range"
-                              ? "text-green-700"
-                              : "text-gray-700"
+                          ? "bg-blue-100 text-blue-700"
+                          : "bg-orange-100 text-orange-700"
                       }`}
                     >
-                      {stop.point_name}
-                    </span>
-                    <span className="text-xs text-gray-400">
-                      {stop.ability === "get_on_off"
-                        ? `${formatTime(stop.scheduled_arrival)} 着 / ${formatTime(stop.scheduled_departure)} 発`
-                        : stop.ability === "get_on"
-                          ? `${formatTime(stop.scheduled_departure)} 発`
-                          : `${formatTime(stop.scheduled_arrival)} 着`}
-                    </span>
-                  </div>
-
-                  {/* バッジ */}
-                  {state === "pickup-selected" && (
-                    <span className="shrink-0 text-xs font-bold px-1.5 py-0.5 rounded bg-blue-500 text-white">
-                      乗車
-                    </span>
-                  )}
-                  {state === "dropoff-selected" && (
-                    <span className="shrink-0 text-xs font-bold px-1.5 py-0.5 rounded bg-orange-500 text-white">
-                      降車
-                    </span>
-                  )}
-                  {state === "pickup-candidate" && (
-                    <span className="shrink-0 text-xs text-blue-400">
-                      乗車↑
-                    </span>
-                  )}
-                  {state === "dropoff-candidate" && (
-                    <span className="shrink-0 text-xs text-orange-400">
-                      降車↑
+                      {label}
                     </span>
                   )}
                 </button>
@@ -496,62 +472,27 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
       </div>
 
       {/* 希望乗車時刻 */}
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="requestedPickupTime"
-          className="flex items-center gap-1.5 text-sm font-medium text-gray-700"
-        >
-          <LucideCalendarClock size={14} />
-          希望乗車時刻
-          <span className="text-red-500 text-xs">*</span>
-        </label>
-        <input
-          id="requestedPickupTime"
-          type="datetime-local"
-          name="requestedPickupTime"
-          value={form.requestedPickupTime}
-          onChange={handleChange}
-          min={
-            selectedPickup
-              ? toLocalDatetimeValue(selectedPickup.scheduled_arrival)
-              : undefined
-          }
-          max={
-            selectedPickup
-              ? toLocalDatetimeValue(selectedPickup.scheduled_departure)
-              : undefined
-          }
-          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
-        />
-        {selectedPickup && (
-          <p className="text-xs text-gray-400">
-            目安：{formatTime(selectedPickup.scheduled_arrival)} 〜{" "}
-            {formatTime(selectedPickup.scheduled_departure)}
-          </p>
-        )}
-      </div>
-
-      {/* 乗車人数 */}
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor="passengerCount"
-          className="flex items-center gap-1.5 text-sm font-medium text-gray-700"
-        >
-          <LucideUsers size={14} />
-          乗車人数
-          <span className="text-red-500 text-xs">*</span>
-        </label>
-        <input
-          id="passengerCount"
-          type="number"
-          name="passengerCount"
-          value={form.passengerCount}
-          onChange={handleChange}
-          min={1}
-          max={20}
-          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
-        />
-      </div>
+      {form.pickupStopId && (
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="requestedPickupTime"
+            className="flex items-center gap-1.5 text-sm font-medium text-gray-700"
+          >
+            <LucideCalendarClock size={14} />
+            希望乗車時刻
+            <span className="text-red-500 text-xs">*</span>
+          </label>
+          <input
+            id="requestedPickupTime"
+            type="datetime-local"
+            name="requestedPickupTime"
+            value={form.requestedPickupTime}
+            onChange={handleChange}
+            required
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition invalid:border-red-500"
+          />
+        </div>
+      )}
 
       {/* 備考 */}
       <div className="flex flex-col gap-1">
@@ -563,8 +504,9 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
           name="notes"
           value={form.notes}
           onChange={handleChange}
-          rows={2}
-          placeholder="車椅子使用など、特記事項があればご記入ください"
+          placeholder="車いす対応など特記事項があればご記入ください"
+          rows={3}
+          maxLength={500}
           className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition resize-none"
         />
       </div>
@@ -572,8 +514,13 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
       {/* 送信ボタン */}
       <button
         type="submit"
-        disabled={submitState.status === "loading"}
-        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-primary text-white font-semibold text-sm hover:brightness-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+        disabled={
+          submitState.status === "loading" ||
+          !form.pickupStopId ||
+          !form.dropoffStopId ||
+          !form.requestedPickupTime
+        }
+        className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:brightness-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {submitState.status === "loading" ? (
           <>
@@ -581,7 +528,7 @@ export default function BookingForm({ selectedRoute }: BookingFormProps) {
             送信中...
           </>
         ) : (
-          "予約する"
+          "予約を申し込む"
         )}
       </button>
     </form>

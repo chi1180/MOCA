@@ -1,14 +1,16 @@
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
 import { supabase } from "@/lib/supabase";
 import {
   successResponse,
   errorResponse,
-  validateBody,
   handleSupabaseError,
   parseQueryParams,
 } from "@/lib/api-helpers";
 import {
   reservationCreateSchema,
+  type ReservationCreateInput,
   type ReservationStatus,
 } from "@/types/api.types";
 
@@ -73,14 +75,110 @@ export async function GET(request: NextRequest) {
 // POST /api/reservations - Create a new reservation
 export async function POST(request: NextRequest) {
   try {
-    const validation = await validateBody(request, reservationCreateSchema);
+    const body = await request.json();
 
-    if (!validation.success) {
-      return validation.error;
+    // Zod validation
+    let validatedData: ReservationCreateInput;
+    try {
+      validatedData = reservationCreateSchema.parse(body);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        // Return detailed Zod validation errors
+        return NextResponse.json(
+          {
+            success: false,
+            error: "入力値が不正です",
+            details: error.issues.map((err) => ({
+              field: err.path.join(".") || "unknown",
+              message: err.message,
+            })),
+          },
+          { status: 400 },
+        );
+      }
+      throw error;
     }
 
+    // Business logic validation: Check stop existence and order
+    if (!validatedData.pickup_stop_id) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "乗車地の停留所が指定されていません",
+          details: [
+            {
+              field: "pickup_stop_id",
+              message: "乗車地の停留所が指定されていません",
+            },
+          ],
+        },
+        { status: 400 },
+      );
+    }
+
+    if (!validatedData.dropoff_stop_id) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "降車地の停留所が指定されていません",
+          details: [
+            {
+              field: "dropoff_stop_id",
+              message: "降車地の停留所が指定されていません",
+            },
+          ],
+        },
+        { status: 400 },
+      );
+    }
+
+    const { data: pickupStop, error: pickupError } = await supabase
+      .from("points")
+      .select("id")
+      .eq("id", validatedData.pickup_stop_id)
+      .single();
+
+    const { data: dropoffStop, error: dropoffError } = await supabase
+      .from("points")
+      .select("id")
+      .eq("id", validatedData.dropoff_stop_id)
+      .single();
+
+    if (pickupError || !pickupStop) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "乗車地の停留所が見つかりません",
+          details: [
+            {
+              field: "pickup_stop_id",
+              message: "乗車地の停留所が見つかりません",
+            },
+          ],
+        },
+        { status: 400 },
+      );
+    }
+
+    if (dropoffError || !dropoffStop) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "降車地の停留所が見つかりません",
+          details: [
+            {
+              field: "dropoff_stop_id",
+              message: "降車地の停留所が見つかりません",
+            },
+          ],
+        },
+        { status: 400 },
+      );
+    }
+
+    // Insert into database
     const insertData = {
-      ...validation.data,
+      ...validatedData,
       updated_at: new Date().toISOString(),
     };
 
@@ -100,9 +198,9 @@ export async function POST(request: NextRequest) {
       return handleSupabaseError(error);
     }
 
-    return successResponse(data, "Reservation created successfully", 201);
+    return successResponse(data, "予約が正常に作成されました", 201);
   } catch (error) {
     console.error("Error creating reservation:", error);
-    return errorResponse("Internal server error", 500);
+    return errorResponse("予約の送信に失敗しました", 500);
   }
 }
