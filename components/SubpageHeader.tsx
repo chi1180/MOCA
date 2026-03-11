@@ -4,6 +4,35 @@ import { useEffect, useState } from "react";
 import Button from "./Button";
 import type { SubpageHeaderProps } from "@/types/components.subpage_header.props";
 
+type ContentConfig = {
+  title: string;
+  subtitle: string;
+  headerButton: React.ReactNode;
+};
+
+const CONTENT_MAP: Record<SubpageHeaderProps["type"], ContentConfig> = {
+  operator: {
+    title: "事業者管理画面",
+    subtitle: "東広島市福富町 - ポイントとルートの管理",
+    headerButton: <Button label="ユーザ画面へ" type="link" href="/" />,
+  },
+  reservations: {
+    title: "予約一覧画面",
+    subtitle: "東広島市福富町 - 予約内容の確認と変更",
+    headerButton: <Button label="新規予約" type="link" href="/" filled />,
+  },
+  routes: {
+    title: "ルート一覧画面",
+    subtitle: "東広島市福富町 - ルートの一覧表示",
+    headerButton: <Button label="新規予約" type="link" href="/" filled />,
+  },
+  about: {
+    title: "技術紹介",
+    subtitle: "東広島市福富町 - MOCAについて",
+    headerButton: <Button label="ホームへ" type="link" href="/" />,
+  },
+};
+
 export default function SubpageHeader({ type }: SubpageHeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -21,31 +50,11 @@ export default function SubpageHeader({ type }: SubpageHeaderProps) {
     }
   });
 
-  const Content = {
-    title: "",
-    subtitle: "",
-    headerButton: <></>,
-  };
+  const content = CONTENT_MAP[type];
 
-  if (type === "operator") {
-    Content.title = "事業者管理画面";
-    Content.subtitle = "東広島市福富町 - ポイントとルートの管理";
-    Content.headerButton = <Button label="ユーザ画面へ" type="link" href="/" />;
-  } else if (type === "reservations") {
-    Content.title = "予約一覧画面";
-    Content.subtitle = "東広島市福富町 - 予約内容の確認と変更";
-    Content.headerButton = (
-      <Button label="新規予約" type="link" href="/" filled />
-    );
-  } else if (type === "routes") {
-    Content.title = "ルート一覧画面";
-    Content.subtitle = "東広島市福富町 - ルートの一覧表示";
-    Content.headerButton = (
-      <Button label="新規予約" type="link" href="/" filled />
-    );
-  } else {
+  if (!content) {
     throw new Error(
-      "Invalid SubpageHeader props. Type prop must be 'operator', 'reservations', or 'routes'.",
+      "Invalid SubpageHeader props. Type prop must be 'operator', 'reservations', 'routes', or 'about'.",
     );
   }
 
@@ -58,14 +67,14 @@ export default function SubpageHeader({ type }: SubpageHeaderProps) {
         <Button label="←" type="link" href="/" filled />
         <div className="flex flex-col">
           <h1 className="text-2xl font-bold text-text-primary">
-            {Content.title}
+            {content.title}
           </h1>
-          <p className="text-text-secondary text-sm">{Content.subtitle}</p>
+          <p className="text-text-secondary text-sm">{content.subtitle}</p>
         </div>
       </div>
 
       {/* Header buttons */}
-      <div className="flex gap-4">{Content.headerButton}</div>
+      <div className="flex gap-4">{content.headerButton}</div>
     </header>
   );
 }
