@@ -38,6 +38,7 @@ export default function Header() {
 
       {/* Header buttons */}
       <div className="flex gap-4">
+        <Button label="技術紹介" type="link" href="/about" />
         <Button label="予約履歴" type="link" href="/reservations" />
         <Button label="事業者画面" type="link" href="/operator" filled />
       </div>
